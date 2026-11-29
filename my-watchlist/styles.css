@@ -1210,7 +1210,9 @@ header {
 .search-result-item:hover {
   background: var(--surface2);
 }
-.search-result-item.already-added {
+/* Dim everything but the in-list row, so the Show button stays readable */
+.search-result-item.already-added > :not(.result-info),
+.search-result-item.already-added .result-info > :not(.result-in-list-row) {
   opacity: 0.45;
 }
 .result-in-list {
@@ -1233,6 +1235,31 @@ header {
 .result-thumb {
   width: 36px;
   height: 54px;
+.result-in-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+.result-in-list-row .result-in-list {
+  margin-top: 0;
+}
+.result-show-btn {
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  background: transparent;
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  border-radius: 100px;
+  padding: 2px 9px;
+  cursor: pointer;
+}
+.result-show-btn:hover,
+.result-show-btn:focus-visible {
+  background: rgba(201, 168, 76, 0.15);
+  border-color: var(--gold);
+}
   object-fit: cover;
   border-radius: 3px;
   background: var(--surface2);

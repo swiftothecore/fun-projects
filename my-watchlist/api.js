@@ -199,13 +199,16 @@ async function searchTMDB(q) {
           : `<div class="result-thumb-placeholder">&#127917;</div>`;
         const ov = m.overview ? `<div class="result-overview">${esc(m.overview)}</div>` : '';
         const pool = _allMoviesPool();
-        const inList = pool.some(
+        const existing = pool.find(
           (x) =>
             (x.tmdbId && x.tmdbId === m.id) ||
             (x.title.toLowerCase() === m.title.toLowerCase() && x.year == yr)
         );
+        const inList = !!existing;
         const alreadyCls = inList ? ' already-added' : '';
-        const inListBadge = inList ? `<div class="result-in-list">&#10003; In your list</div>` : '';
+        const inListBadge = inList
+          ? `<div class="result-in-list-row"><div class="result-in-list">&#10003; In your list</div><button type="button" class="result-show-btn" onclick="event.stopPropagation();showExistingMovie(${jsAttr(existing.id)})">Show &rarr;</button></div>`
+          : '';
         return `<div class="search-result-item${alreadyCls}" data-movie-id="${esc(m.id)}" onclick="selectMovie(${jsAttr(m.id)})" onmouseenter="preloadMovie(${jsAttr(m.id)})">${th}<div class="result-info"><div class="result-title">${esc(m.title)}</div><div class="result-meta">${esc(yr)}${m.vote_average ? ' &middot; &#9733; ' + m.vote_average.toFixed(1) : ''}</div>${ov}${inListBadge}</div></div>`;
       })
       .join('');
@@ -260,6 +263,11 @@ function resetMovieSearch() {
   state._preloadId = state._preloadPromise = null;
   document.getElementById('searchInput').value = '';
   document.getElementById('searchSpinner').classList.remove('active');
+}
+
+function showExistingMovie(id) {
+  closeAddModal();
+  openDetail(id);
 }
 
 async function selectMovie(id) {
