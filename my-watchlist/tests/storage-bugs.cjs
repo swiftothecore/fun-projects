@@ -67,26 +67,48 @@ function makeApp({ connected = true, pending = false, read } = {}) {
       },
       stopAutoRefresh() {},
     },
+    // Like PostgREST: a filtered update only changes a row matching every filter.
     from() {
-      return {
+      const filters = {};
+      let pendingUpdate = null;
+      const write = (op, row) => {
+        const completion = deferred();
+        writes.push({ op, row: copy(row), filters: { ...filters }, completion });
+        return completion.promise.then((result) => {
+          if (result?.error) return result;
+          if (op === 'insert' && cloud.row) return { error: { code: '23505', message: 'dup' } };
+          const matches =
+            op !== 'update' ||
+            (cloud.row &&
+              Object.entries(filters).every(([k, v]) => k === 'user_id' || (cloud.row[k] ?? null) === v));
+          if (!matches) return { data: [], error: null };
+          cloud.row = { data: copy(row.data), updated_at: row.updated_at };
+          return { data: [{ user_id: user.id }], error: null };
+        });
+      };
+      const query = {
         select() {
+          return pendingUpdate ? write('update', pendingUpdate) : this;
+        },
+        eq(column, value) {
+          filters[column] = value;
           return this;
         },
-        eq() {
+        is(column, value) {
+          filters[column] = value;
           return this;
         },
         maybeSingle() {
           return read ? read() : Promise.resolve({ data: cloud.row && copy(cloud.row) });
         },
-        upsert(row) {
-          const completion = deferred();
-          writes.push({ row: copy(row), completion });
-          return completion.promise.then((result) => {
-            if (!result?.error) cloud.row = { data: copy(row.data) };
-            return result;
-          });
+        update(row) {
+          pendingUpdate = row;
+          return this;
         },
+        insert: (row) => write('insert', row),
+        upsert: (row) => write('upsert', row),
       };
+      return query;
     },
   };
   const context = vm.createContext({
@@ -203,8 +225,7 @@ test('edits made during a manual cloud pull survive its stale response', async (
   let reads = 0;
   const app = makeApp({
     connected: false,
-    read: () =>
-      reads++ ? Promise.resolve({ data: { data: { watchlist: [film] } } }) : pull.promise,
+    read: () => (reads++ ? Promise.resolve({ data: copy(app.cloud.row) }) : pull.promise),
   });
   await app.start();
   const connection = app.connect();
@@ -242,12 +263,15 @@ test('a thrown startup read error retains cloud retries', async () => {
 });
 
 test('a restored session uploads local data when no cloud row exists', async () => {
-  const app = makeApp({ read: async () => ({ data: null }) });
+  const app = makeApp();
+  app.cloud.row = null;
   const startup = app.start();
   await settle();
   assert.equal(app.writes.length, 1);
   app.writes[0].completion.resolve({});
   await startup;
+  assert.equal(app.writes[0].op, 'insert');
+  assert.deepEqual(app.cloud.row.data.watchlist.map((m) => m.id), ['local']);
 });
 
 test('changing the configured email authenticates the requested account', async () => {
@@ -335,6 +359,48 @@ test('both devices editing different fields of one film keep both edits', async 
   const saved = app.cloud.row.data.watchlist[0];
   assert.equal(saved.watched, true);
   assert.equal(saved.title, 'Renamed here');
+});
+
+test('a save racing another device\'s write re-merges instead of overwriting it', async () => {
+  const app = makeApp();
+  app.cloud.row = {
+    data: { watchlist: [{ ...film, watchingSoon: true }] },
+    updated_at: '2026-11-30T00:00:00.000Z',
+  };
+  await app.start();
+  // This device takes the film off Watching Soon; its write is in flight...
+  app.run('state.lists.normal[0].watchingSoon = false; save();');
+  await settle();
+  assert.equal(app.writes.length, 1);
+  // ...when another device, which read the same version, adds a film first.
+  app.cloud.row = {
+    data: {
+      watchlist: [
+        { ...film, watchingSoon: true },
+        { id: 'other', title: 'Other film', streaming: {}, watchingSoon: true },
+      ],
+    },
+    updated_at: '2026-11-30T00:00:01.000Z',
+  };
+  await flush(app);
+  const saved = app.cloud.row.data.watchlist;
+  assert.deepEqual(saved.map((m) => m.id), ['local', 'other'], 'the other device\'s film survives');
+  assert.equal(saved[0].watchingSoon, false, 'the removal is not undone');
+  assert.equal(saved[1].watchingSoon, true);
+  assert.equal(app.run('state.lists.normal.length'), 2, 'and this tab shows the merge');
+  assert.equal(app.storage.has('_sb_pending_watchlist'), false);
+});
+
+test('a version check that can never match still saves after retrying', async () => {
+  const app = makeApp({
+    read: async () => ({ data: { ...copy(app.cloud.row), updated_at: 'unmatchable' } }),
+  });
+  await app.start();
+  app.edit('Saved anyway');
+  await flush(app);
+  assert.equal(app.cloud.row.data.watchlist[0].title, 'Saved anyway');
+  assert.equal(app.writes.at(-1).op, 'upsert');
+  assert.equal(app.storage.has('_sb_pending_watchlist'), false);
 });
 
 test('returning to a pinned tab pulls changes from other devices', async () => {

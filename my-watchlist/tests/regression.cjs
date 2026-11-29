@@ -729,16 +729,30 @@ async function auth() {
       else refreshes++;
       return route.fulfill({ json: token() });
     }
-    if (req.method() === 'POST') {
+    if (req.method() === 'POST' || req.method() === 'PATCH') {
       writes++;
       if (failNextWrite) {
         failNextWrite = false;
         return route.fulfill({ status: 503, json: { message: 'Offline fixture' } });
       }
-      row = req.postDataJSON();
+      const body = req.postDataJSON();
+      if (req.method() === 'PATCH') {
+        // Conditional update: only the version the client read may be replaced.
+        const want = u.searchParams.get('updated_at');
+        const current = row?.updated_at ?? null;
+        if (!row || want !== (current == null ? 'is.null' : 'eq.' + current))
+          return route.fulfill({ json: [] });
+        row = { ...row, ...body };
+        return route.fulfill({ json: [{ user_id: row.user_id }] });
+      }
+      if (row && !u.searchParams.has('on_conflict'))
+        return route.fulfill({ status: 409, json: { code: '23505', message: 'duplicate key' } });
+      row = body;
       return route.fulfill({ status: 201, body: '' });
     }
-    const response = row ? [{ data: structuredClone(row.data) }] : [];
+    const response = row
+      ? [{ data: structuredClone(row.data), updated_at: row.updated_at ?? null }]
+      : [];
     if (holdNextGet) {
       holdNextGet = false;
       await new Promise((resolve) => {

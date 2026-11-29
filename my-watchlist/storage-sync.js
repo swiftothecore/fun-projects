@@ -332,15 +332,40 @@ async function _sbRun() {
     } catch (e) {}
   }
 
-  async function _upsert(table, payload) {
+  // Writes `payload` only if the cloud row is still the version `row` that was
+  // merged. Returns 'ok', 'conflict' (another device wrote in between, so the
+  // caller re-reads and re-merges) or 'error'. A blind upsert here let two
+  // devices saving together silently discard one another's edits.
+  async function _write(table, payload, row, force = false) {
     if (!_sb || !_user) {
       _setPending(true);
-      return false;
+      return 'error';
     }
     try {
       _btnStatus('#d97706', 'Syncing...');
-      const row = { user_id: _user.id, data: payload, updated_at: new Date().toISOString() };
-      const { error } = await _sb.from(table).upsert(row, { onConflict: 'user_id' });
+      // Stamp strictly after the version read, so a stale copy can never match.
+      let stamp = Date.now();
+      const prev = row ? Date.parse(row.updated_at) : NaN;
+      if (Number.isFinite(prev) && prev >= stamp) stamp = prev + 1;
+      const update = { data: payload, updated_at: new Date(stamp).toISOString() };
+      let error;
+      if (force) {
+        ({ error } = await _sb
+          .from(table)
+          .upsert({ user_id: _user.id, ...update }, { onConflict: 'user_id' }));
+      } else if (row) {
+        let query = _sb.from(table).update(update).eq('user_id', _user.id);
+        query =
+          row.updated_at == null
+            ? query.is('updated_at', null)
+            : query.eq('updated_at', row.updated_at);
+        const result = await query.select('user_id');
+        error = result.error;
+        if (!error && !result.data?.length) return 'conflict';
+      } else {
+        ({ error } = await _sb.from(table).insert({ user_id: _user.id, ...update }));
+        if (error?.code === '23505') return 'conflict';
+      }
       if (error) {
         console.warn('[Sync] Upsert failed:', error.message);
         _btnStatus('#c0392b', 'Sync failed: ' + error.message);
@@ -350,9 +375,9 @@ async function _sbRun() {
             await _syncNow();
           }
         }, 2000);
-        return false;
+        return 'error';
       }
-      return true;
+      return 'ok';
     } catch (e) {
       console.warn('[Sync] Upsert error:', e.message);
       _btnStatus('#c0392b', 'Sync error: ' + e.message);
@@ -362,7 +387,7 @@ async function _sbRun() {
           await _syncNow();
         }
       }, 2000);
-      return false;
+      return 'error';
     }
   }
 
@@ -389,7 +414,7 @@ async function _sbRun() {
   async function _fetchRow() {
     const { data: row, error } = await _sb
       .from(window._SB_TABLE || '__')
-      .select('data')
+      .select('data,updated_at')
       .eq('user_id', _user.id)
       .maybeSingle();
     if (error) throw error;
@@ -403,6 +428,7 @@ async function _sbRun() {
     // Serialize writes so an older response cannot overwrite a later edit or
     // clear its pending marker. Coalesce queued saves into the latest snapshot.
     _syncPromise = Promise.resolve().then(async () => {
+      let conflicts = 0;
       try {
         while (_syncRequested) {
           _syncRequested = false;
@@ -419,7 +445,17 @@ async function _sbRun() {
           }
           const remote = row ? normalizeSyncPayload(row.data) : null;
           const merged = remote ? mergeSyncSnapshots(_base, local, remote) : local;
-          if (!(await _upsert(window._SB_TABLE, merged))) break;
+          // Repeated conflicts in one sync mean the version check itself cannot
+          // match; fall back to a plain write rather than never saving.
+          const result = await _write(window._SB_TABLE, merged, row, conflicts >= 3);
+          if (result === 'conflict') {
+            conflicts++;
+            _syncRequested = true;
+            continue;
+          }
+          if (result !== 'ok') break;
+          if (conflicts >= 3) console.warn('[Sync] Version check kept failing; saved without it.');
+          conflicts = 0;
           _setBase(merged);
           const current = _copy(window._sbGetData());
           // Rebase edits made while the request was in flight onto the merge.
