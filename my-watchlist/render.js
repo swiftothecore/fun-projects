@@ -102,7 +102,7 @@ function buildListRow(m, i) {
     .filter(Boolean)
     .map(esc)
     .join(' · ');
-  const badges = buildBadges(m, true);
+  const badges = buildBadges(m);
   const staleClass = getStaleClass(m);
   const statusTag = m.graveyard
     ? `<span class="list-status graveyard">💀 Never</span>`
@@ -947,7 +947,15 @@ function buildSoonCard(m, i) {
   const img = src
     ? `<img class="soon-card-poster" data-src="${esc(src)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="soon-card-placeholder" style="display:none">&#127917;</div>`
     : `<div class="soon-card-placeholder">&#127917;</div>`;
-  return `<div class="soon-card" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.04}s"><div class="soon-pip"></div>${img}<div class="soon-card-body"><div class="soon-card-title">${esc(m.title)}</div>${m.year ? `<div class="soon-card-year">${esc(m.year)}</div>` : ''}</div></div>`;
+  return `<div class="soon-card" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.04}s">
+    <div class="soon-pip"></div>
+    ${img}
+    <div class="soon-card-body">
+      <div class="soon-card-title">${esc(m.title)}</div>
+      ${m.year ? `<div class="soon-card-year">${esc(m.year)}</div>` : ''}
+    </div>
+    <div class="soon-card-services">${buildBadges(m, true)}</div>
+  </div>`;
 }
 
 function buildRewatchSoonCard(m, i) {
@@ -978,7 +986,7 @@ function buildCard(m, i) {
     state.categorySettings[m.category]?.detached
       ? `<div class="detach-exempt-pip">Visible</div>`
       : '';
-  return `<div class="card${stale}${graveyardCls}" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" data-render-hash="${esc(_cardHash(m))}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.03}s">${ph}${ov}${exemptPip}<div class="card-body"><div class="card-title">${esc(m.title)}</div><div class="card-meta" data-year="${esc(m.year || '')}" data-genre="${esc(m.genre || '')}" data-runtime="${esc(formatRuntime(m.runtime) || '')}">${[m.year, m.genre, formatRuntime(m.runtime)].filter(Boolean).map(esc).join(' &middot; ')}</div><div class="card-services">${buildBadges(m, true)}</div></div></div>`;
+  return `<div class="card${stale}${graveyardCls}" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" data-render-hash="${esc(_cardHash(m))}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.03}s">${ph}${ov}${exemptPip}<div class="card-body"><div class="card-title">${esc(m.title)}</div><div class="card-meta" data-year="${esc(m.year || '')}" data-genre="${esc(m.genre || '')}" data-runtime="${esc(formatRuntime(m.runtime) || '')}">${[m.year, m.genre, formatRuntime(m.runtime)].filter(Boolean).map(esc).join(' &middot; ')}</div><div class="card-services">${buildBadges(m)}</div></div></div>`;
 }
 
 function trimCardMetas() {
@@ -1013,34 +1021,42 @@ function getOtherShort(name) {
   return name.slice(0, 4).toUpperCase();
 }
 
-function buildBadges(m, c) {
-  let o = '';
-  const s = m.streaming || {};
-  const sh = {
-    netflix: 'NFLX',
-    disney: 'D+',
-    prime: 'PRIME',
-    cinema: 'CINE',
-    other: esc(getOtherShort(m.otherName)),
-  };
-  const fl = {
-    netflix: 'Netflix',
-    disney: 'Disney+',
-    prime: 'Prime Video',
-    cinema: 'In Cinemas',
-    other: esc(m.otherName) || 'Other',
-  };
+function buildBadges(m, fullNames = state.currentFilter === 'soon') {
+  let badges = '';
+  const streaming = m.streaming || {};
+  const badgeClass = fullNames ? 'service-badge service-badge-full' : 'service-badge';
+  const labels = fullNames
+    ? {
+        netflix: 'Netflix',
+        disney: 'Disney+',
+        prime: 'Prime Video',
+        cinema: 'In Cinemas',
+        other: esc(m.otherName) || 'Other',
+      }
+    : {
+        netflix: 'NFLX',
+        disney: 'D+',
+        prime: 'PRIME',
+        cinema: 'CINE',
+        other: esc(getOtherShort(m.otherName)),
+      };
   for (const k of SERVICES) {
-    const l = c ? sh[k] : fl[k];
-    if (s[k]?.direct) o += `<span class="service-badge ${k}">${l}</span>`;
-    if (s[k]?.vpn)
-      o += `<span class="service-badge vpn">${countryFlag(s[k]?.vpnCountry)} ${l}</span>`;
+    const service = streaming[k];
+    if (service?.direct) badges += `<span class="${badgeClass} ${k}">${labels[k]}</span>`;
+    if (service?.vpn) {
+      badges += `<span class="${badgeClass} vpn">${countryFlag(service.vpnCountry)} ${labels[k]}${fullNames ? ' · VPN' : ''}</span>`;
+    }
   }
-  if (s.cinema?.coming) {
-    const rd = m.releaseDate || null;
-    o += `<span class="service-badge cinema-soon">&#127916; ${rd ? _formatCinemaDate(rd, true) : 'Coming Soon'}</span>`;
+  if (streaming.cinema?.coming) {
+    const date = _formatCinemaDate(m.releaseDate, true);
+    const cinemaLabel = date ? `Cinema · ${date}` : 'Coming to cinemas';
+    const label = fullNames ? cinemaLabel : date || 'Coming Soon';
+    badges += `<span class="${badgeClass} cinema-soon">&#127916; ${label}</span>`;
   }
-  return o || `<span class="service-badge other">${c ? 'OTHER' : 'Other'}</span>`;
+  if (badges) return badges;
+  return fullNames
+    ? `<span class="${badgeClass} unlisted">No service listed</span>`
+    : '<span class="service-badge other">OTHER</span>';
 }
 
 function _checkSoonLayout() {

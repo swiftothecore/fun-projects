@@ -442,6 +442,12 @@ header {
   color: var(--text-muted);
   margin-top: 2px;
 }
+.soon-card-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 10px 10px;
+}
 .soon-pip {
   position: absolute;
   top: 7px;
@@ -821,6 +827,20 @@ header {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.service-badge-full {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  padding: 3px 6px;
+}
+.service-badge.unlisted {
+  color: var(--text-dim);
+  border: 1px solid var(--border-hi);
 }
 .service-badge.netflix {
   background: rgba(229, 9, 20, 0.18);
@@ -1215,26 +1235,6 @@ header {
 .search-result-item.already-added .result-info > :not(.result-in-list-row) {
   opacity: 0.45;
 }
-.result-in-list {
-  display: inline-block;
-  font-size: 0.62rem;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--gold-dim);
-  background: rgba(201, 168, 76, 0.08);
-  border: 1px solid rgba(201, 168, 76, 0.2);
-  border-radius: 100px;
-  padding: 1px 7px;
-  margin-top: 3px;
-}
-.search-result-item.keyboard-active {
-  background: var(--surface2);
-  outline: 1px solid var(--border-hi);
-  outline-offset: -1px;
-}
-.result-thumb {
-  width: 36px;
-  height: 54px;
 .result-in-list-row {
   display: flex;
   align-items: center;
@@ -1260,6 +1260,26 @@ header {
   background: rgba(201, 168, 76, 0.15);
   border-color: var(--gold);
 }
+.result-in-list {
+  display: inline-block;
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  background: rgba(201, 168, 76, 0.08);
+  border: 1px solid rgba(201, 168, 76, 0.2);
+  border-radius: 100px;
+  padding: 1px 7px;
+  margin-top: 3px;
+}
+.search-result-item.keyboard-active {
+  background: var(--surface2);
+  outline: 1px solid var(--border-hi);
+  outline-offset: -1px;
+}
+.result-thumb {
+  width: 36px;
+  height: 54px;
   object-fit: cover;
   border-radius: 3px;
   background: var(--surface2);
@@ -2136,7 +2156,7 @@ body.compact-cards .card-meta {
   height: 2.8em;
   overflow: hidden;
 }
-body.compact-cards .service-badge {
+body.compact-cards .service-badge:not(.service-badge-full) {
   font-size: 0.55rem;
   padding: 2px 5px;
 }
