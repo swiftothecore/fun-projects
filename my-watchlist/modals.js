@@ -70,8 +70,8 @@ function updateModalLetterboxd() {
 function updatePosterPreview(url) {
   const t = document.getElementById('posterThumb');
   if (url)
-    t.innerHTML = `<img class="poster-preview-image" src="${esc(url)}" onerror="this.parentElement.innerHTML='&#127917;'">`;
-  else t.innerHTML = '&#127917;';
+    t.innerHTML = `<img class="poster-preview-image" src="${esc(url)}" onerror="this.parentElement.innerHTML=''">`;
+  else t.innerHTML = '';
 }
 
 function editDateWatched(id) {
@@ -137,16 +137,16 @@ function openDetail(id) {
   if (!m) return;
   const soonAllowed = !m.graveyard && !m.watched;
   const posterInner = m.poster
-    ? `<img class="detail-poster" src="${esc(m.poster)}" alt="${esc(m.title)}" onerror="this.outerHTML='<div class=\\'detail-poster-placeholder\\'>&#127917;</div>'">`
-    : `<div class="detail-poster-placeholder">&#127917;</div>`;
+    ? `<img class="detail-poster" src="${esc(m.poster)}" alt="${esc(m.title)}" onerror="this.outerHTML='<div class=\\'detail-poster-placeholder\\'></div>'">`
+    : `<div class="detail-poster-placeholder"><span>${esc(m.title)}</span></div>`;
   const ph = m.graveyard
     ? posterInner
     : `<div class="detail-poster-wrap">${posterInner}${
         m.watched && m.rewatch
-          ? `<button class="detail-soon-btn detail-rewatch-soon-btn${m.rewatchingSoon ? ' active' : ''}" onclick="toggleRewatchingSoon(${jsAttr(m.id)})">${m.rewatchingSoon ? 'Rewatching Soon' : 'Rewatch Soon'}</button>`
+          ? `<button class="detail-soon-btn detail-rewatch-soon-btn${m.rewatchingSoon ? ' active' : ''}" onclick="toggleRewatchingSoon(${jsAttr(m.id)})">${m.rewatchingSoon ? 'Rewatching soon' : 'Rewatch soon'}</button>`
           : m.watched
             ? `<button class="detail-watched-btn" onclick="toggleWatched(${jsAttr(m.id)})">Watched</button>`
-            : `<button class="detail-soon-btn${m.watchingSoon ? ' active' : ''}" onclick="toggleWatchingSoon(${jsAttr(m.id)})">${m.watchingSoon ? 'Watching Soon' : 'Watch Soon'}</button>`
+            : `<button class="detail-soon-btn${m.watchingSoon ? ' active' : ''}" onclick="toggleWatchingSoon(${jsAttr(m.id)})">${m.watchingSoon ? 'In Up next' : 'Add to Up next'}</button>`
       }</div>`;
   const svc = buildDetailSvc(m);
   const jw = `https://www.justwatch.com/au/search?q=${encodeURIComponent(m.title)}`;
@@ -165,7 +165,7 @@ function openDetail(id) {
       ${(() => {
         const b =
           (m.graveyard
-            ? `<span class="service-badge graveyard-badge">&#128128; Graveyard</span>`
+            ? `<span class="service-badge graveyard-badge">Graveyard</span>`
             : '') + (m.rewatch ? `<span class="service-badge rewatch-badge">Rewatch</span>` : '');
         return b ? `<div class="detail-status-badges">${b}</div>` : '';
       })()}
@@ -176,23 +176,23 @@ function openDetail(id) {
             : `<span class="detail-date-editable" id="detailDateAdded" onclick="editDateAdded(${jsAttr(m.id)})" title="Click to edit" onmouseover="this.style.color='var(--text-dim)'" onmouseout="this.style.color='var(--text-muted)'">${formatDateAdded(m.dateAdded)}</span>`
         }
       </div>
-      ${m.watchWith ? `<div class="detail-watch-with"><span class="detail-watch-with-chip" onclick="filterByWatchWith(${esc(JSON.stringify(m.watchWith))})" title="Show all films tagged ${esc(m.watchWith)}">👥 ${esc(m.watchWith)}</span></div>` : ''}
+      ${m.watchWith ? `<div class="detail-watch-with"><span class="detail-watch-with-chip" onclick="filterByWatchWith(${esc(JSON.stringify(m.watchWith))})" title="Show all films tagged ${esc(m.watchWith)}">With ${esc(m.watchWith)}</span></div>` : ''}
     </div></div>
-    <div class="detail-services-section"><div class="detail-services-title">Where to Watch</div><div class="detail-services-grid">${svc}</div></div>
+    <div class="detail-services-section"><div class="detail-services-title">Where to watch</div><div class="detail-services-grid">${svc}</div></div>
     ${state.categorySettings[m.category]?.detached ? `<div class="detail-detach-option"><div class="flex-fill"><div class="detail-detach-label">Show in main list</div><div class="detail-detach-desc">Exception to detached category</div></div><label class="toggle-row toggle-fixed"><input type="checkbox" ${m.detachExempt ? 'checked' : ''} onchange="toggleDetachExempt(${jsAttr(m.id)})"><span class="track"></span></label></div>` : ''}
     <div class="detail-actions">
       <div class="detail-external-actions">
         ${m.tmdbId ? `<button class="btn-trailer" onclick="openTrailer(${jsAttr(m.tmdbId)},this)" title="Watch trailer on YouTube"><span class="trailer-dot"></span>Trailer</button>` : ''}
-        <a class="btn-justwatch no-underline" href="${esc(jw)}" target="_blank" rel="noopener"><span class="jw-dot"></span>JW</a>
-        <a class="btn-letterboxd no-underline" href="${esc(lb)}" target="_blank" rel="noopener"><span class="lb-dot"></span>LB</a>
+        <a class="btn-justwatch no-underline" href="${esc(jw)}" target="_blank" rel="noopener"><span class="jw-dot"></span>JustWatch</a>
+        <a class="btn-letterboxd no-underline" href="${esc(lb)}" target="_blank" rel="noopener"><span class="lb-dot"></span>Letterboxd</a>
         ${tmdbUrl ? `<a class="btn-tmdb no-underline" href="${esc(tmdbUrl)}" target="_blank" rel="noopener"><span class="tmdb-dot"></span>TMDB</a>` : ''}
         <a class="btn-imdb no-underline" href="${esc(imdbUrl)}" target="_blank" rel="noopener"><span class="imdb-dot"></span>IMDb</a>
-        <button class="btn btn-ghost btn-sm" onclick="toggleGraveyard(${jsAttr(m.id)})" title="${m.graveyard ? 'Remove from graveyard' : 'Move to graveyard — never watching this'}" style="${m.graveyard ? 'color:#c084fc;border-color:rgba(124,58,237,0.4);' : 'color:var(--text-muted);'}">${m.graveyard ? '💀 Unbury' : '💀'}</button>
+        <button class="btn btn-ghost btn-sm" onclick="toggleGraveyard(${jsAttr(m.id)})" title="${m.graveyard ? 'Remove from graveyard' : 'Move to graveyard — never watching this'}" style="${m.graveyard ? 'color:#c084fc;border-color:rgba(124,58,237,0.4);' : 'color:var(--text-muted);'}">${m.graveyard ? 'Take out of graveyard' : 'Graveyard'}</button>
         ${m.watched && !m.graveyard ? `<button class="btn btn-ghost btn-sm" onclick="toggleRewatch(${jsAttr(m.id)})" title="${m.rewatch ? 'Remove rewatch flag' : 'Flag for rewatch'}" style="${m.rewatch ? 'color:#2dd4bf;border-color:rgba(45,212,191,0.4);' : 'color:var(--text-muted);'}">Rewatch</button>` : ''}
       </div>
       <div class="detail-primary-actions">
         <button class="btn btn-ghost" onclick="openEditFromDetail(${jsAttr(m.id)})">Edit</button>
-        ${m.graveyard ? '' : `<button class="btn btn-primary" onclick="toggleWatched(${jsAttr(m.id)})">${m.watched ? 'Mark Unwatched' : 'Mark Watched'}</button>`}
+        ${m.graveyard ? '' : `<button class="btn btn-primary" onclick="toggleWatched(${jsAttr(m.id)})">${m.watched ? 'Mark unwatched' : 'Mark watched'}</button>`}
       </div>
     </div>`;
   const _detailWasOpen = document.getElementById('detailModal').classList.contains('open');
@@ -213,15 +213,15 @@ function toggleDetailNotes() {
 function buildDetailSvc(m) {
   const s = m.streaming || {};
   const lb = {
-    netflix: 'Netflix',
-    disney: 'Disney+',
-    prime: 'Prime Video',
-    cinema: 'In Cinemas',
+    netflix: serviceLogo('netflix', 'Netflix'),
+    disney: serviceLogo('disney', 'Disney+'),
+    prime: serviceLogo('prime', 'Prime Video'),
+    cinema: 'In cinemas',
     other: esc(m.otherName) || 'Other',
   };
   let o = '';
   for (const k of SERVICES) {
-    if (s[k]?.direct) o += `<span class="detail-service-pill ${k}">${lb[k]}</span>`;
+    if (s[k]?.direct) o += `<span class="detail-service-pill ${k}${SERVICE_LOGOS[k] ? ' has-logo' : ''}">${lb[k]}</span>`;
     if (s[k]?.vpn) {
       const c = s[k]?.vpnCountry ? ` &middot; ${esc(s[k].vpnCountry)}` : '';
       o += `<span class="detail-service-pill vpn">${countryFlag(s[k]?.vpnCountry)} ${lb[k]} (VPN${c})</span>`;
@@ -229,7 +229,7 @@ function buildDetailSvc(m) {
   }
   if (s.cinema?.coming) {
     const rd = m.releaseDate || null;
-    o += `<span class="detail-service-pill cinema-soon">&#127916; Coming to Cinemas${rd ? ` · ${_formatCinemaDate(rd, false)}` : ''}</span>`;
+    o += `<span class="detail-service-pill cinema-soon">Coming to cinemas${rd ? ` · ${_formatCinemaDate(rd, false)}` : ''}</span>`;
   }
   return o || `<span class="detail-service-pill other">Other</span>`;
 }
@@ -379,8 +379,8 @@ function openAddModal() {
   if (document.getElementById('addModal').classList.contains('open')) return;
   state.editingId = null;
   document.getElementById('modalTitle').textContent = state.christmasMode
-    ? '🎄 Add Christmas Film'
-    : 'Add Film';
+    ? 'Add a Christmas film'
+    : 'Add a film';
   clearForm();
   document.getElementById('deleteRow').style.display = 'none';
   showAddEditModal();
@@ -421,7 +421,7 @@ function filterCollectionSuggestions() {
   dd.innerHTML = matches
     .map(
       (n) =>
-        `<div class="col-suggestion" data-name="${esc(n)}" onmousedown="pickCollection(${jsAttr(n)})"><span class="col-icon">&#127916;</span>${esc(n)}</div>`
+        `<div class="col-suggestion" data-name="${esc(n)}" onmousedown="pickCollection(${jsAttr(n)})">${esc(n)}</div>`
     )
     .join('');
   dd.style.display = '';
@@ -481,7 +481,7 @@ function filterCategorySuggestions() {
   dd.innerHTML = matches
     .map(
       (n) =>
-        `<div class="cat-suggestion" data-name="${esc(n)}" onmousedown="pickCategory(${jsAttr(n)})"><span class="cat-icon">&#128196;</span>${esc(n)}</div>`
+        `<div class="cat-suggestion" data-name="${esc(n)}" onmousedown="pickCategory(${jsAttr(n)})">${esc(n)}</div>`
     )
     .join('');
   dd.style.display = '';
@@ -548,7 +548,7 @@ function filterWatchWithSuggestions() {
   dd.innerHTML = matches
     .map(
       (n) =>
-        `<div class="cat-suggestion" data-name="${esc(n)}" onmousedown="pickWatchWith(${jsAttr(n)})"><span class="cat-icon">👥</span>${esc(n)}</div>`
+        `<div class="cat-suggestion" data-name="${esc(n)}" onmousedown="pickWatchWith(${jsAttr(n)})">${esc(n)}</div>`
     )
     .join('');
   dd.style.display = '';
@@ -614,8 +614,8 @@ function openEditModal(id) {
   if (!m) return;
   state.editingId = id;
   document.getElementById('modalTitle').textContent = state.christmasMode
-    ? '🎄 Edit Christmas Film'
-    : 'Edit Film';
+    ? 'Edit Christmas film'
+    : 'Edit film';
   document.getElementById('deleteRow').style.display = 'flex';
   populateForm(m);
   showAddEditModal();
@@ -678,7 +678,7 @@ function clearForm() {
   document.querySelectorAll('.toggle-chip').forEach((c) => c.classList.remove('active'));
   document.getElementById('fOtherName').classList.remove('visible');
   document.querySelectorAll('.vpn-country-input').forEach((el) => el.classList.remove('visible'));
-  document.getElementById('posterThumb').innerHTML = '&#127917;';
+  document.getElementById('posterThumb').innerHTML = '';
   document.getElementById('searchResults').classList.remove('open');
   document.getElementById('searchHint').classList.remove('visible');
   state._pendingTmdbId = null;
@@ -976,7 +976,7 @@ function openSurpriseModal() {
   ra.style.display = 'none';
   ra.classList.remove('revealed');
   document.getElementById('surpriseActionRow').innerHTML =
-    `<button class="btn btn-primary button-fill" onclick="runSurprise()">🎲 Surprise Me</button>`;
+    `<button class="btn btn-primary button-fill" onclick="runSurprise()">Surprise me</button>`;
   state._surpriseSeenIds = new Set();
   updateSurprisePoolCount();
   document.getElementById('surpriseModal').classList.add('open');
@@ -1008,7 +1008,7 @@ function onSurpriseOptionChange() {
     ra.style.display = 'none';
     ra.classList.remove('revealed');
     document.getElementById('surpriseActionRow').innerHTML =
-      `<button class="btn btn-primary button-fill" onclick="runSurprise()">🎲 Surprise Me</button>`;
+      `<button class="btn btn-primary button-fill" onclick="runSurprise()">Surprise me</button>`;
   }
 }
 
@@ -1121,22 +1121,22 @@ function buildSurpriseBadges(m) {
   let o = '';
   const s = m.streaming || {};
   const fl = {
-    netflix: 'Netflix',
-    disney: 'Disney+',
-    prime: 'Prime Video',
-    cinema: 'In Cinemas',
+    netflix: serviceLogo('netflix', 'Netflix'),
+    disney: serviceLogo('disney', 'Disney+'),
+    prime: serviceLogo('prime', 'Prime Video'),
+    cinema: 'In cinemas',
     other: esc(m.otherName) || 'Other',
   };
   for (const k of SERVICES) {
     const label = fl[k];
-    if (s[k]?.direct) o += `<span class="service-badge ${k}">${label}</span>`;
+    if (s[k]?.direct) o += `<span class="service-badge ${k}${SERVICE_LOGOS[k] ? ' has-logo' : ''}">${label}</span>`;
     if (s[k]?.vpn) {
       const country = s[k]?.vpnCountry;
       const countryText = country ? ` · ${esc(country)}` : '';
       o += `<span class="service-badge vpn">${countryFlag(s[k]?.vpnCountry)} ${label}${countryText}</span>`;
     }
   }
-  if (s.cinema?.coming) o += `<span class="service-badge cinema-soon">&#127916; Coming Soon</span>`;
+  if (s.cinema?.coming) o += `<span class="service-badge cinema-soon">Coming soon</span>`;
   return o || `<span class="service-badge other">Other</span>`;
 }
 
@@ -1173,8 +1173,8 @@ function runSurprise() {
 
 function showSurprisePick(m) {
   const poster = m.poster
-    ? `<img class="surprise-result-poster" src="${esc(m.poster)}" alt="${esc(m.title)}" onerror="this.outerHTML='<div class=\\'surprise-result-placeholder\\'>🎬</div>'">`
-    : `<div class="surprise-result-placeholder">🎬</div>`;
+    ? `<img class="surprise-result-poster" src="${esc(m.poster)}" alt="${esc(m.title)}" onerror="this.outerHTML='<div class=\\'surprise-result-placeholder\\'></div>'">`
+    : `<div class="surprise-result-placeholder"><span>${esc(m.title)}</span></div>`;
 
   const meta = [m.year, m.genre, formatRuntime(m.runtime)].filter(Boolean).map(esc).join(' · ');
   const rating =
@@ -1202,7 +1202,7 @@ function showSurprisePick(m) {
       });
     const idx = siblings.findIndex((x) => x.id === m.id);
     if (idx >= 0 && siblings.length > 1) {
-      collNote = `<div class="surprise-collection-note">🎬 Film ${idx + 1} of ${siblings.length} &middot; ${esc(m.collection)}</div>`;
+      collNote = `<div class="surprise-collection-note">Film ${idx + 1} of ${siblings.length} &middot; ${esc(m.collection)}</div>`;
     }
   }
 
@@ -1227,15 +1227,15 @@ function showSurprisePick(m) {
   ra.classList.add('revealed');
 
   document.getElementById('surpriseActionRow').innerHTML = `
-    <button class="btn btn-primary button-fill" onclick="openSurprisedFilm(${jsAttr(m.id)})">Open Film</button>
-    <button class="btn btn-ghost" onclick="runSurprise()">🎲 Again</button>`;
+    <button class="btn btn-primary button-fill" onclick="openSurprisedFilm(${jsAttr(m.id)})">Open film</button>
+    <button class="btn btn-ghost" onclick="runSurprise()">Another</button>`;
 }
 
 function showSurpriseEmpty() {
   const ra = document.getElementById('surpriseResultArea');
   ra.innerHTML = `
     <div class="surprise-empty">
-      <span class="surprise-empty-icon">🤷</span>
+      
       <p class="surprise-empty-description">No unwatched films match these filters.<br>Try selecting fewer services or enabling VPN films.</p>
     </div>`;
   ra.style.display = 'block';
@@ -1243,7 +1243,7 @@ function showSurpriseEmpty() {
   void ra.offsetWidth;
   ra.classList.add('revealed');
   document.getElementById('surpriseActionRow').innerHTML =
-    `<button class="btn btn-primary button-fill" onclick="runSurprise()">🎲 Try Again</button>`;
+    `<button class="btn btn-primary button-fill" onclick="runSurprise()">Try again</button>`;
 }
 
 function openSurprisedFilm(id) {

@@ -189,13 +189,13 @@ function _renderImportSelect() {
         <li>Upload the <code>diary.csv</code> file below</li>
       </ol>
     </div>
-    ${!hasKey ? `<div class="import-warning">⚠ <strong>No TMDB key set.</strong> Films will be imported with title and date only — no poster, genre, or director. <a class="text-gold" href="#" onclick="closeImportModal();showApiSettings();return false;">Add a key</a> for full details.</div>` : ''}
+    ${!hasKey ? `<div class="import-warning"><strong>No TMDB key set.</strong> Films will be imported with title and date only — no poster, genre, or director. <a class="text-gold" href="#" onclick="closeImportModal();showApiSettings();return false;">Add a key</a> for full details.</div>` : ''}
     <div class="import-dropzone" id="importDropzone"
          ondragover="importDragOver(event)"
          ondragleave="importDragLeave(event)"
          ondrop="importDrop(event)"
          onclick="document.getElementById('importFileInput').click()">
-      <span class="import-dropzone-icon">📂</span>
+      
       <div class="import-dropzone-text">Drag &amp; drop <strong>diary.csv</strong> here</div>
       <div class="import-dropzone-hint">or click to browse</div>
     </div>
@@ -205,7 +205,7 @@ function _renderImportSelect() {
         ? `
     <div class="import-categorise-prompt">
       <div>
-        <div class="import-categorise-prompt-text-title">🗂 Assign streaming services</div>
+        <div class="import-categorise-prompt-text-title">Assign streaming services</div>
         <div class="import-categorise-prompt-text-meta">${uncatCount} film${uncatCount !== 1 ? 's' : ''} in your list have no service set yet</div>
       </div>
       <button class="btn btn-ghost btn-sm no-shrink" onclick="renderImportCategorise()">Review →</button>
@@ -301,7 +301,7 @@ function _renderImportPreview(rows, filename) {
       <ul class="import-preview-list">${preview}${more}</ul>
     </div>
     <button class="btn btn-primary button-full" onclick="runLetterboxdImport()">
-      📥 Import ${rows.length} Film${rows.length !== 1 ? 's' : ''}
+      Import ${rows.length} film${rows.length !== 1 ? 's' : ''}
     </button>`;
 }
 
@@ -728,7 +728,7 @@ function _renderPasteStep1() {
   document.getElementById('pasteImportBody').innerHTML = `
     <div class="paste-instructions">
       Paste a list of film titles — one per line. The best TMDB match for each title is chosen automatically, and you can review and swap results before saving.
-      ${!hasKey ? `<br><span class="muted-caption">⚠ No TMDB key — films will be saved with title only. <a class="text-gold" href="#" onclick="closePasteImportModal();showApiSettings();return false;">Add a key</a> for posters and metadata.</span>` : ''}
+      ${!hasKey ? `<br><span class="muted-caption">No TMDB key — films will be saved with title only. <a class="text-gold" href="#" onclick="closePasteImportModal();showApiSettings();return false;">Add a key</a> for posters and metadata.</span>` : ''}
     </div>
     <div class="spacing-bottom-md">
       <div class="paste-field-label">Film Titles</div>
@@ -930,7 +930,7 @@ function _filterPasteCatSuggestions() {
     .map(
       (n) =>
         `<div class="cat-suggestion" data-name="${esc(n)}" onmousedown="_pickPasteCategory(${jsAttr(n)})">
-      <span class="cat-icon">&#128196;</span>${esc(n)}
+      ${esc(n)}
     </div>`
     )
     .join('');
@@ -1016,7 +1016,7 @@ function _buildPasteCard(item, idx) {
     const vot = hit.vote_average ? ` · ★ ${hit.vote_average.toFixed(1)}` : '';
     posterEl = hit.poster_path
       ? `<img class="paste-result-poster" src="${TMDB_SM}${esc(hit.poster_path)}" alt="" loading="lazy">`
-      : `<div class="paste-result-poster-ph">🎬</div>`;
+      : `<div class="paste-result-poster-ph"></div>`;
     const origNote =
       item.inputTitle.toLowerCase().trim() !== hit.title.toLowerCase().trim()
         ? `<div class="paste-searched-title">searched: "${esc(item.inputTitle)}"</div>`
@@ -1062,7 +1062,7 @@ function _buildPasteAltsPanel(item, idx) {
       const yr = (r.release_date || '').slice(0, 4) || '?';
       const thumb = r.poster_path
         ? `<img class="paste-alt-thumb" src="${TMDB_SM}${esc(r.poster_path)}" alt="" loading="lazy">`
-        : `<div class="paste-alt-thumb-ph">🎬</div>`;
+        : `<div class="paste-alt-thumb-ph"></div>`;
       const cls = ['paste-alt-item', isSel ? 'pai-selected' : '', isHigh ? 'pai-highlighted' : '']
         .filter(Boolean)
         .join(' ');

@@ -196,7 +196,7 @@ async function searchTMDB(q) {
         const yr = m.release_date ? m.release_date.slice(0, 4) : '?';
         const th = m.poster_path
           ? `<img class="result-thumb" src="${TMDB_SM}${esc(m.poster_path)}" alt="" loading="lazy">`
-          : `<div class="result-thumb-placeholder">&#127917;</div>`;
+          : `<div class="result-thumb-placeholder"></div>`;
         const ov = m.overview ? `<div class="result-overview">${esc(m.overview)}</div>` : '';
         const pool = _allMoviesPool();
         const existing = pool.find(

@@ -699,7 +699,7 @@ function enterSelectMode() {
   document.body.classList.add('bulk-mode');
   // Label flips based on which list is currently active
   const xBtn = document.getElementById('bulkChristmasBtn');
-  if (xBtn) xBtn.textContent = state.christmasMode ? '📋 Normal List' : '🎄 Christmas';
+  if (xBtn) xBtn.textContent = state.christmasMode ? 'Main list' : 'Christmas list';
   updateBulkBar();
 }
 
@@ -786,7 +786,7 @@ function openBulkSubpanel(type) {
         <button class="bulk-svc-chip" data-svc="prime"   onclick="onBulkSvcPick(this)"><span class="bulk-service-dot background-prime"></span>Prime</button>
         <button class="bulk-svc-chip" data-svc="cinema"  onclick="onBulkSvcPick(this)"><span class="bulk-service-dot background-cinema"></span>Cinema</button>
         <button class="bulk-svc-chip" data-svc="other"   onclick="onBulkSvcPick(this)"><span class="bulk-service-dot background-other"></span>Other</button>
-        <button class="bulk-svc-chip" data-svc="clear"   onclick="onBulkSvcPick(this)">✕ Clear service</button>
+        <button class="bulk-svc-chip" data-svc="clear"   onclick="onBulkSvcPick(this)">Clear service</button>
       </div>
       <div class="bulk-subpanel-options" id="bulkSvcOpts" style="display:none;">
         <label class="toggle-row toggle-reset" id="bulkVpnLabel">
@@ -1016,7 +1016,7 @@ function bulkMoveToChristmas() {
   exitSelectMode(false);
   render();
   showInfoToast(
-    `${n} film${n !== 1 ? 's' : ''} moved to ${state.christmasMode ? 'Normal list.' : 'Christmas list. 🎄'}`,
+    `${n} film${n !== 1 ? 's' : ''} moved to ${state.christmasMode ? 'Normal list.' : 'Christmas list.'}`,
     3500
   );
 }

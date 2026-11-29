@@ -141,7 +141,7 @@ for (const fieldId of ['searchInput', 'fTitle']) {
       state.tmdbKey = useTmdb ? 'fixture-key' : '';
       updateSearchSection();
     }, fieldId === 'searchInput');
-    const add = page.getByRole('button', { name: 'Add Film', exact: true });
+    const add = page.getByRole('button', { name: 'Add a film', exact: true });
     await add.click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'modalTitle');
 

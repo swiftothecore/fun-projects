@@ -239,9 +239,22 @@ const SERVICE_META = {
   netflix: { label: 'Netflix', color: '#e50914', rule: 'rgba(229,9,20,0.15)' },
   disney: { label: 'Disney+', color: '#3b82f6', rule: 'rgba(59,130,246,0.15)' },
   prime: { label: 'Prime Video', color: '#00a8e1', rule: 'rgba(0,168,225,0.12)' },
-  cinema: { label: 'In Cinemas', color: '#818cf8', rule: 'rgba(129,140,248,0.15)' },
-  other: { label: 'Other', color: '#4ade80', rule: 'rgba(74,222,128,0.1)' },
+  cinema: { label: 'In cinemas', color: '#818cf8', rule: 'rgba(129,140,248,0.15)' },
+  other: { label: 'Elsewhere', color: '#4ade80', rule: 'rgba(74,222,128,0.1)' },
 };
+
+// Wordmark logos for the big three services (from Wikimedia Commons, in logos/).
+// Shown white on the dark theme via CSS; alt text keeps the name for screen readers.
+const SERVICE_LOGOS = {
+  netflix: 'logos/netflix.svg',
+  disney: 'logos/disney-plus.svg',
+  prime: 'logos/prime-video.svg',
+};
+
+function serviceLogo(key, name) {
+  const src = SERVICE_LOGOS[key];
+  return src ? `<img class="svc-logo svc-logo-${key}" src="${src}" alt="${name}">` : '';
+}
 
 const GROUP_ORDER = ['netflix', 'disney', 'prime', 'cinema', 'other'];
 

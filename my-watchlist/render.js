@@ -12,7 +12,7 @@ function formatRuntime(mins) {
 }
 
 function rtBadge(m) {
-  return m.rtRating ? `🍅 ${esc(m.rtRating)}` : '';
+  return m.rtRating ? `RT ${esc(m.rtRating)}` : '';
 }
 
 function _formatCinemaDate(dateStr, short) {
@@ -90,9 +90,10 @@ function isArchivedWatched(m) {
 // ── List view builders ──
 function buildListRow(m, i) {
   const thumbSrc = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w92/') : '';
+  const initial = esc(Array.from((m.title || '').trim())[0] || '');
   const thumb = thumbSrc
-    ? `<img class="list-thumb" data-src="${esc(thumbSrc)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="list-thumb-placeholder" style="display:none">🎬</div>`
-    : `<div class="list-thumb-placeholder">🎬</div>`;
+    ? `<img class="list-thumb" data-src="${esc(thumbSrc)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="list-thumb-placeholder" style="display:none">${initial}</div>`
+    : `<div class="list-thumb-placeholder">${initial}</div>`;
   const soonPip = m.watchingSoon
     ? `<span class="list-soon-pip"></span>`
     : m.rewatchingSoon
@@ -105,17 +106,17 @@ function buildListRow(m, i) {
   const badges = buildBadges(m);
   const staleClass = getStaleClass(m);
   const statusTag = m.graveyard
-    ? `<span class="list-status graveyard">💀 Never</span>`
+    ? `<span class="list-status graveyard">Graveyard</span>`
     : m.watched && m.rewatch
       ? `<span class="list-status rewatch">Rewatch</span>`
       : m.watched
-        ? `<span class="list-status watched">✓ Watched</span>`
+        ? `<span class="list-status watched">Watched</span>`
         : '';
   const exemptTag =
     state.currentFilter === 'categories' &&
     m.detachExempt &&
     state.categorySettings[m.category]?.detached
-      ? `<span class="list-status list-status-visible">👁 Visible</span>`
+      ? `<span class="list-status list-status-visible">Visible</span>`
       : '';
   const dateLabel = m.watched ? formatDateWatched(m.dateWatched) : formatDateAdded(m.dateAdded);
   const rowClass = `list-row${m.watched ? ' list-row-watched' : ''}${m.graveyard ? ' list-row-graveyard' : ''}${staleClass ? staleClass.replace('card-stale', 'list-stale') : ''}`;
@@ -135,7 +136,7 @@ function buildListRow(m, i) {
 
 function buildListCollectionGroup(name, groupMovies, startIdx) {
   const rows = groupMovies.map((m, i) => buildListRow(m, startIdx + i)).join('');
-  return `<div class="list-collection-group"><div class="list-collection-label">🎬 ${esc(name)}</div>${rows}</div>`;
+  return `<div class="list-collection-group"><div class="list-collection-label">${esc(name)}</div>${rows}</div>`;
 }
 
 function buildListItems(items) {
@@ -226,7 +227,7 @@ function buildListGrouped(allMovies) {
     html += `<div class="list-section">
       <div class="service-section-heading list-section-heading" style="--service-color:${meta.color};--service-glow:${meta.color}60;--service-rule:${meta.rule}">
         <span class="service-section-dot"></span>
-        <span class="service-section-label">${meta.label}</span>
+        <span class="service-section-label">${serviceLogo(k, meta.label) || meta.label}</span>
         <span class="service-section-count">${total} film${total !== 1 ? 's' : ''}</span>
         <span class="service-section-rule"></span>
       </div>
@@ -264,13 +265,17 @@ function renderContent() {
   const soon = _postFilter(
     sortWithCollections(state.movies.filter((m) => m.watchingSoon && !m.graveyard))
   );
+  const onHome = state.currentFilter === 'all' && !state.searchQuery;
+  // The first "watching soon" film becomes tonight's pick; the rest queue up beside it
+  renderTonight(onHome ? soon : []);
+  const upNext = soon.slice(1);
   const ss = document.getElementById('soonSection'),
     sd = document.getElementById('soonDivider'),
     sr = document.getElementById('soonStrip');
-  if (soon.length && state.currentFilter === 'all' && !state.searchQuery) {
+  if (upNext.length && onHome) {
     ss.classList.add('visible');
     sd.style.display = 'none';
-    sr.innerHTML = soon.map((m, i) => buildSoonCard(m, i)).join('');
+    sr.innerHTML = upNext.map((m, i) => buildSoonCard(m, i)).join('');
   } else {
     ss.classList.remove('visible');
     sd.style.display = 'none';
@@ -296,20 +301,20 @@ function renderContent() {
   }
 
   const g = document.getElementById('movieGrid');
-  const emptyIcon = state.christmasMode ? '🎄' : '🎬';
+  const emptyIcon = state.christmasMode ? '🎄' : '';
   const emptyMainMsg = state.christmasMode
     ? cnt === 0
-      ? 'Your Christmas watchlist is empty.<br>Click <strong>Add Film</strong> to get started.'
+      ? 'Your Christmas watchlist is empty.<br>Click <strong>Add a film</strong> to get started.'
       : 'No Christmas films to display.'
     : cnt === 0
-      ? 'Your watchlist is empty.<br>Click <strong>Add Film</strong> to get started.'
+      ? 'Your watchlist is empty.<br>Click <strong>Add a film</strong> to get started.'
       : 'No films to display.';
   const emptyFilterMsg = state.christmasMode
     ? cnt === 0
-      ? 'Your Christmas watchlist is empty.<br>Click <strong>Add Film</strong> to get started.'
+      ? 'Your Christmas watchlist is empty.<br>Click <strong>Add a film</strong> to get started.'
       : 'No Christmas films match this filter.'
     : cnt === 0
-      ? 'Your watchlist is empty.<br>Click <strong>Add Film</strong> to get started.'
+      ? 'Your watchlist is empty.<br>Click <strong>Add a film</strong> to get started.'
       : 'No films match this filter.';
   const emptyAll = `<div class="empty-all"><span class="empty-all-icon">${emptyIcon}</span><p class="empty-all-description">${emptyMainMsg}</p></div>`;
   const emptyFilter = `<div class="empty-state"><span class="empty-icon">${emptyIcon}</span><p>${emptyFilterMsg}</p></div>`;
@@ -486,7 +491,7 @@ function renderCategoriesView() {
     g.className = 'grid';
     _setHTML(
       g,
-      `<div class="category-empty-state"><span class="empty-icon">📂</span><p>No categories yet.<br>Add a category to a film when editing or adding it.</p></div>`
+      `<div class="category-empty-state"><p>No categories yet.<br>Add a category to a film when editing or adding it.</p></div>`
     );
     return;
   }
@@ -497,7 +502,7 @@ function renderCategoriesView() {
     g.className = 'grid';
     _setHTML(
       g,
-      `<div class="category-empty-state"><span class="empty-icon">👆</span><p>Select a category above to browse its films.</p></div>`
+      `<div class="category-empty-state"><p>Select a category above to browse its films.</p></div>`
     );
     return;
   }
@@ -533,7 +538,7 @@ function renderCategoriesView() {
     g.className = 'grid';
     _setHTML(
       g,
-      `<div class="category-empty-state"><span class="empty-icon">🎬</span><p>No films in this category yet.</p></div>`
+      `<div class="category-empty-state"><p>No films in this category yet.</p></div>`
     );
     return;
   }
@@ -673,7 +678,7 @@ function groupIntoRenderItems(sorted) {
 
 function buildCollectionGroup(name, movies, startIdx) {
   const cards = movies.map((m, i) => buildCard(m, startIdx + i)).join('');
-  return `<div class="collection-group"><span class="collection-label-tag">&#127916; ${esc(name)}</span><div class="collection-inner">${cards}</div></div>`;
+  return `<div class="collection-group"><span class="collection-label-tag">${esc(name)}</span><div class="collection-inner">${cards}</div></div>`;
 }
 
 function renderItems(items) {
@@ -771,7 +776,7 @@ function buildGrouped(allMovies) {
     html += `<div class="service-section">
       <div class="service-section-heading" style="--service-color:${meta.color};--service-glow:${meta.color}60;--service-rule:${meta.rule}">
         <span class="service-section-dot"></span>
-        <span class="service-section-label">${meta.label}</span>
+        <span class="service-section-label">${serviceLogo(k, meta.label) || meta.label}</span>
         <span class="service-section-count">${total} film${total !== 1 ? 's' : ''}</span>
         <span class="service-section-rule"></span>
       </div>
@@ -945,8 +950,8 @@ function _getFilteredCore() {
 function buildSoonCard(m, i) {
   const src = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w185/') : '';
   const img = src
-    ? `<img class="soon-card-poster" data-src="${esc(src)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="soon-card-placeholder" style="display:none">&#127917;</div>`
-    : `<div class="soon-card-placeholder">&#127917;</div>`;
+    ? `<img class="soon-card-poster" data-src="${esc(src)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="soon-card-placeholder" style="display:none"><span>${esc(m.title)}</span></div>`
+    : `<div class="soon-card-placeholder"><span>${esc(m.title)}</span></div>`;
   return `<div class="soon-card" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.04}s">
     <div class="soon-pip"></div>
     ${img}
@@ -961,8 +966,8 @@ function buildSoonCard(m, i) {
 function buildRewatchSoonCard(m, i) {
   const src = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w185/') : '';
   const img = src
-    ? `<img class="rewatch-soon-card-poster" data-src="${esc(src)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="rewatch-soon-card-placeholder" style="display:none">&#127917;</div>`
-    : `<div class="rewatch-soon-card-placeholder">&#127917;</div>`;
+    ? `<img class="rewatch-soon-card-poster" data-src="${esc(src)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="rewatch-soon-card-placeholder" style="display:none"><span>${esc(m.title)}</span></div>`
+    : `<div class="rewatch-soon-card-placeholder"><span>${esc(m.title)}</span></div>`;
   return `<div class="rewatch-soon-card" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.04}s"><div class="rewatch-soon-pip"></div>${img}<div class="rewatch-soon-card-body"><div class="rewatch-soon-card-title">${esc(m.title)}</div>${m.year ? `<div class="rewatch-soon-card-year">${esc(m.year)}</div>` : ''}</div></div>`;
 }
 
@@ -971,8 +976,8 @@ function buildCard(m, i) {
   const graveyardCls = m.graveyard ? ' card-graveyard' : '';
   const cardSrc = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w342/') : '';
   const ph = cardSrc
-    ? `<img class="card-poster" data-src="${esc(cardSrc)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="card-poster-placeholder" style="display:none">&#127917;<span>No poster</span></div>`
-    : `<div class="card-poster-placeholder">&#127917;<span>No poster</span></div>`;
+    ? `<img class="card-poster" data-src="${esc(cardSrc)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="card-poster-placeholder" style="display:none"><span>${esc(m.title)}</span></div>`
+    : `<div class="card-poster-placeholder"><span>${esc(m.title)}</span></div>`;
   const ov = m.graveyard
     ? `<div class="card-graveyard-overlay"><span class="graveyard-stamp">💀 Never</span></div>`
     : m.watched && m.rewatch
@@ -1013,50 +1018,46 @@ function trimCardMetas() {
 }
 
 function getOtherShort(name) {
-  if (!name) return 'OTH';
-  const n = name.trim().toLowerCase();
-  if (n === 'hbo max' || n === 'hbomax') return 'MAX';
-  if (n === 'apple tv' || n === 'apple tv+') return 'ATV';
-  if (n === 'youtube') return 'YT';
-  return name.slice(0, 4).toUpperCase();
+  const trimmed = (name || '').trim();
+  if (!trimmed) return 'Other';
+  const n = trimmed.toLowerCase();
+  if (n === 'hbo max' || n === 'hbomax') return 'Max';
+  if (n === 'apple tv' || n === 'apple tv+') return 'Apple TV';
+  return trimmed.length > 12 ? `${trimmed.slice(0, 11)}…` : trimmed;
 }
 
 function buildBadges(m, fullNames = state.currentFilter === 'soon') {
   let badges = '';
   const streaming = m.streaming || {};
   const badgeClass = fullNames ? 'service-badge service-badge-full' : 'service-badge';
-  const labels = fullNames
-    ? {
-        netflix: 'Netflix',
-        disney: 'Disney+',
-        prime: 'Prime Video',
-        cinema: 'In Cinemas',
-        other: esc(m.otherName) || 'Other',
-      }
-    : {
-        netflix: 'NFLX',
-        disney: 'D+',
-        prime: 'PRIME',
-        cinema: 'CINE',
-        other: esc(getOtherShort(m.otherName)),
-      };
+  // Netflix, Disney+ and Prime Video show their logos; everything else stays text
+  const labels = {
+    netflix: serviceLogo('netflix', 'Netflix'),
+    disney: serviceLogo('disney', 'Disney+'),
+    prime: serviceLogo('prime', 'Prime Video'),
+    cinema: fullNames ? 'In cinemas' : 'Cinema',
+    other: fullNames ? esc(m.otherName) || 'Other' : esc(getOtherShort(m.otherName)),
+  };
   for (const k of SERVICES) {
     const service = streaming[k];
-    if (service?.direct) badges += `<span class="${badgeClass} ${k}">${labels[k]}</span>`;
+    const logoClass = SERVICE_LOGOS[k] ? ' has-logo' : '';
+    if (service?.direct) {
+      badges += `<span class="${badgeClass} ${k}${logoClass}">${labels[k]}</span>`;
+    }
     if (service?.vpn) {
-      badges += `<span class="${badgeClass} vpn">${countryFlag(service.vpnCountry)} ${labels[k]}${fullNames ? ' · VPN' : ''}</span>`;
+      badges += `<span class="${badgeClass} vpn${logoClass}">${countryFlag(service.vpnCountry)} ${labels[k]} VPN</span>`;
     }
   }
   if (streaming.cinema?.coming) {
     const date = _formatCinemaDate(m.releaseDate, true);
     const cinemaLabel = date ? `Cinema · ${date}` : 'Coming to cinemas';
     const label = fullNames ? cinemaLabel : date || 'Coming Soon';
-    badges += `<span class="${badgeClass} cinema-soon">&#127916; ${label}</span>`;
+    badges += `<span class="${badgeClass} cinema-soon">${label}</span>`;
   }
   if (badges) return badges;
   return fullNames
     ? `<span class="${badgeClass} unlisted">No service listed</span>`
-    : '<span class="service-badge other">OTHER</span>';
+    : '<span class="service-badge other">Other</span>';
 }
 
 function _checkSoonLayout() {
@@ -1082,9 +1083,66 @@ function _checkSoonLayout() {
     .querySelectorAll('.rewatch-soon-card').length;
   const soonW = nSoon > 0 ? nSoon * CARD + (nSoon - 1) * GAP : 0;
   const rewatchW = nRewatch > 0 ? nRewatch * CARD + (nRewatch - 1) * GAP : 0;
-  // outer padding (48*2=96) + soonW + gap (52px) + rewatchW
-  const totalNeeded = 96 + soonW + 52 + rewatchW;
-  wrapper.classList.toggle('soon-combined', totalNeeded <= document.documentElement.clientWidth);
+  // soonW + gap (52px) + rewatchW, measured against the main column rather than the window
+  const totalNeeded = soonW + 52 + rewatchW;
+  wrapper.classList.toggle('soon-combined', totalNeeded <= wrapper.clientWidth);
+}
+
+// ── Tonight ──────────────────────────────────────────────────────────────
+// The first "watching soon" film is shown large, over a blurred copy of its own
+// poster, so the panel takes on that film's colours and changes night to night.
+// (TMDB's image server sends no CORS header, so the pixels can't be read in JS;
+// the blur does the colour work in CSS instead.)
+function buildTonight(m) {
+  const src = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w342/') : '';
+  const poster = src
+    ? `<img class="tonight-poster" src="${esc(src)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'tonight-poster tonight-poster-empty'}))">`
+    : `<div class="tonight-poster tonight-poster-empty"></div>`;
+  const meta = [m.year, formatRuntime(m.runtime), m.director].filter(Boolean).map(esc);
+  const notes = [];
+  if (m.watchWith) notes.push(`With ${esc(m.watchWith)}.`);
+  if (m.runtime >= 150) notes.push('A long one, so start early.');
+  else if (m.runtime && m.runtime <= 105) notes.push('Short enough for a weeknight.');
+  const id = jsAttr(m.id);
+  return `<div class="tonight-backdrop" aria-hidden="true"></div>${poster}
+    <div class="tonight-body">
+      <p class="tonight-kicker">Tonight</p>
+      <h2 class="tonight-title">${esc(m.title)}</h2>
+      ${meta.length ? `<p class="tonight-meta">${meta.join(' · ')}</p>` : ''}
+      <div class="tonight-services">${buildBadges(m, true)}</div>
+      ${notes.length ? `<p class="tonight-note">${notes.join(' ')}</p>` : ''}
+      <div class="tonight-actions">
+        <button class="btn btn-primary" onclick="toggleWatched(${id})">I watched it</button>
+        <button class="tonight-link" onclick="openDetail(${id})">Details</button>
+      </div>
+    </div>`;
+}
+
+function renderTonight(queue) {
+  const el = document.getElementById('tonight');
+  if (!el) return;
+  const m = queue[0];
+  if (!m) {
+    el.hidden = true;
+    el.innerHTML = '';
+    el.dataset.id = '';
+    el.dataset.hash = '';
+    return;
+  }
+  const html = buildTonight(m);
+  const hash = String(_htmlHash(html));
+  if (el.dataset.hash !== hash) {
+    el.innerHTML = html;
+    el.dataset.hash = hash;
+    // Set through the style API (not the HTML string) so a hand-edited poster URL
+    // can't break out of the CSS url() value.
+    const src = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w185/') : '';
+    el.querySelector('.tonight-backdrop').style.backgroundImage = src
+      ? `url(${JSON.stringify(src)})`
+      : '';
+  }
+  el.dataset.id = m.id;
+  el.hidden = false;
 }
 
 // ── DOM reconciliation ────────────────────────────────────────────────────
