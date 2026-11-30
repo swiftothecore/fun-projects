@@ -417,6 +417,42 @@ test(113,'palette-painter','ZIP entries remain unique when filenames already con
 
 test(114,'thirteen','year navigation fits a mobile viewport when web fonts fail',()=>document.documentElement.scrollWidth<=innerWidth,{},{resize:true});
 
+const PALETTE_IDB_SRC=`(async()=>{await window.paletteGalleryReady;const db=await new Promise((ok,no)=>{const r=indexedDB.open('palettePainter');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+  const value=await new Promise((ok,no)=>{const r=db.transaction('gallery').objectStore('gallery').get('savedDownloads');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});db.close();return value;})()`;
+const paletteLegacy={svgHexSavedDownloads:JSON.stringify([paletteRecord,{...paletteRecord,id:'q',filename:'Two.svg'}]),svgHexFavouriteDownloads:JSON.stringify(['q']),svgHexCollections:JSON.stringify([{id:'c',name:'C',itemIds:['p']}])};
+test(115,'palette-painter','first load moves the saved gallery from localStorage into IndexedDB',async()=>{
+  const stored=await eval(PALETTE_IDB);
+  return localStorage.getItem('svgHexSavedDownloads')===null&&stored?.map(r=>r.id).join()==='p,q'&&document.querySelectorAll('#galleryGrid .gallery-item').length===2;
+},paletteLegacy);
+test(116,'palette-painter','migration keeps favourites and collection members',async()=>{
+  await window.paletteGalleryReady;activeCollectionId='c';renderCollections();
+  return isFavourite('q')&&isInCollection('c','p')&&JSON.parse(localStorage.getItem('svgHexFavouriteDownloads')).includes('q');
+},paletteLegacy);
+test(117,'palette-painter','saving, deleting and undoing are written to IndexedDB',async()=>{
+  await window.paletteGalleryReady;saveDownloadRecord('svg','One.svg',['#123456'],'<svg/>');const id=safeParseSavedDownloads()[0].id;
+  removeDownloadRecord(id);await galleryWriteChain;const afterDelete=(await eval(PALETTE_IDB)).length;
+  undoDelete();await galleryWriteChain;const afterUndo=await eval(PALETTE_IDB);
+  redoDelete();await galleryWriteChain;const afterRedo=(await eval(PALETTE_IDB)).length;
+  return afterDelete===0&&afterUndo[0]?.id===id&&afterRedo===0&&localStorage.getItem('svgHexSavedDownloads')===null;
+});
+test(118,'palette-painter','without IndexedDB the gallery stays in localStorage',async()=>{
+  await window.paletteGalleryReady;saveDownloadRecord('svg','Three.svg',['#ABCDEF'],'<svg/>');await galleryWriteChain;
+  return JSON.parse(localStorage.getItem('svgHexSavedDownloads')).length===3&&safeParseSavedDownloads().length===3;
+},paletteLegacy,{noIndexedDB:true});
+test(119,'palette-painter','a failed IndexedDB write keeps the localStorage gallery',async()=>{
+  await window.paletteGalleryReady;IDBObjectStore.prototype.put=function(){throw new DOMException('Full','QuotaExceededError');};
+  persistSavedDownloads([{id:'p',filename:'One.svg',type:'svg'}]);await galleryWriteChain;
+  return JSON.parse(localStorage.getItem('svgHexSavedDownloads'))[0]?.id==='p';
+});
+test(120,'palette-painter','cloud gallery loads after the local gallery and is stored in IndexedDB',async()=>{
+  for(let i=0;i<50&&!cloudFixture.waitingReads.length;i++)await new Promise(r=>setTimeout(r,20));
+  const localBeforeRead=safeParseSavedDownloads().length;
+  cloudFixture.remote={gallery:[{id:'cloud',filename:'Cloud.svg',type:'svg',codes:['#123456'],createdAt:'2026-01-01T00:00:00Z'}],favourites:['cloud'],collections:[]};cloudFixture.releaseReads();
+  for(let i=0;i<50&&safeParseSavedDownloads()[0]?.id!=='cloud';i++)await new Promise(r=>setTimeout(r,20));
+  await galleryWriteChain;const stored=await eval(PALETTE_IDB);
+  return localBeforeRead===2&&stored?.[0]?.id==='cloud'&&isFavourite('cloud')&&window._sbGetData().gallery[0].id==='cloud';
+},{...paletteLegacy,...cloudStorage},{cloud:true,manualReads:true});
+
 async function run() {
   const browser = await chromium.launch({executablePath:process.env.BROWSER_PATH || '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',headless:true});
   const results = [];
@@ -425,8 +461,10 @@ async function run() {
       const context = await browser.newContext({viewport:{width:1280,height:900},reducedMotion:t.options.reducedMotion?'reduce':'no-preference'});
       const page = await context.newPage();
       const errors=[]; page.on('pageerror',e=>errors.push(e.message));
-      await context.addInitScript(({storage, blocked, cloud, noCanvas})=> {
+      await context.addInitScript(({paletteIdb, noIndexedDB, storage, blocked, cloud, noCanvas})=> {
         if(noCanvas)HTMLCanvasElement.prototype.getContext=()=>null;
+        window.PALETTE_IDB=paletteIdb;
+        if(noIndexedDB)Object.defineProperty(window,'indexedDB',{value:undefined});
         for (const [key,value] of Object.entries(storage)) localStorage.setItem(key,value);
         if (cloud) {
           const fixture=window.cloudFixture={writes:[],waitingWrites:[],waitingReads:[],active:0,maxActive:0,signIns:0,readCalls:0,
@@ -445,7 +483,7 @@ async function run() {
         }
 
         if(blocked) for (const method of ['getItem','setItem','removeItem']) Storage.prototype[method]=()=>{throw new DOMException('Blocked','SecurityError');};
-      },{storage:t.storage,blocked:t.options.blockedStorage,cloud:t.options.cloud?t.options:null,noCanvas:t.options.noCanvas});
+      },{paletteIdb:PALETTE_IDB_SRC,noIndexedDB:t.options.noIndexedDB,storage:t.storage,blocked:t.options.blockedStorage,cloud:t.options.cloud?t.options:null,noCanvas:t.options.noCanvas});
       await page.route('**/*',async route=>{
         const url=new URL(route.request().url());
         if(url.origin==='http://localhost') {

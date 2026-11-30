@@ -1883,7 +1883,6 @@ button.compare-swatch { color: inherit; font: inherit; text-align: left; border:
   </div>
 </div>
 
-<script defer src="../shared/cloud-sync.js"></script>
 
 
   <div class="app">
@@ -2414,25 +2413,125 @@ Crystal Rose — #D94B87`;
       return `${base}.${type}`;
     }
 
+    // Saved downloads carry full PNG previews, so they live in IndexedDB instead of
+    // the localStorage allowance every app on this origin shares. Renders read the
+    // in-memory copy, which loadSavedDownloads fills at startup.
+    const GALLERY_DB = 'palettePainter';
+    const GALLERY_STORE = 'gallery';
+    const GALLERY_RECORD = 'savedDownloads';
+    let savedDownloadsCache = [];
+    let galleryLoaded = false;
+    let galleryEditedBeforeLoad = false;
+    let galleryDbPromise = null;
+    let galleryWriteChain = Promise.resolve();
+    const galleryChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('palette-painter-gallery') : null;
+
+    function isSavedDownload(item) {
+      return !!item && typeof item.id === 'string' && typeof item.filename === 'string' && ['svg', 'png'].includes(item.type);
+    }
+
     function safeParseSavedDownloads() {
+      return savedDownloadsCache.filter(isSavedDownload);
+    }
+
+    function openGalleryDb() {
+      if (!galleryDbPromise) {
+        galleryDbPromise = new Promise((resolve, reject) => {
+          if (typeof indexedDB === 'undefined') throw new Error('IndexedDB is unavailable.');
+          const request = indexedDB.open(GALLERY_DB, 1);
+          request.onupgradeneeded = () => request.result.createObjectStore(GALLERY_STORE);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        galleryDbPromise.catch(() => { galleryDbPromise = null; });
+      }
+      return galleryDbPromise;
+    }
+
+    // Resolves only once the transaction has committed.
+    function galleryDbRequest(mode, run) {
+      return openGalleryDb().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(GALLERY_STORE, mode);
+        const request = run(tx.objectStore(GALLERY_STORE));
+        tx.oncomplete = () => resolve(request.result);
+        tx.onerror = tx.onabort = () => reject(tx.error || request.error);
+      }));
+    }
+
+    function removeLegacySavedDownloads() {
+      paletteMemory.delete(STORAGE_KEY);
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    }
+
+    // Writes run in order. The localStorage copy is removed only after IndexedDB
+    // holds the data; if IndexedDB fails, localStorage keeps it as before.
+    function writeSavedDownloads(items) {
+      const snapshot = items.slice();
+      galleryWriteChain = galleryWriteChain
+        .then(() => galleryDbRequest('readwrite', (store) => store.put(snapshot, GALLERY_RECORD)))
+        .then(() => {
+          removeLegacySavedDownloads();
+          galleryChannel?.postMessage('changed');
+        }, (error) => {
+          console.warn('Could not save downloads to IndexedDB; using browser storage.', error);
+          paletteSet(STORAGE_KEY, JSON.stringify(snapshot));
+        });
+      return galleryWriteChain;
+    }
+
+    function persistSavedDownloads(items) {
+      savedDownloadsCache = items.slice();
+      if (!galleryLoaded) galleryEditedBeforeLoad = true;
+      writeSavedDownloads(savedDownloadsCache);
+      paletteSync();
+    }
+
+    function readLegacySavedDownloads() {
+      const raw = paletteGet(STORAGE_KEY);
+      if (raw == null) return null;
       try {
-        const raw = paletteGet(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.filter(item=>item&&typeof item.id==='string'&&typeof item.filename==='string'&&['svg','png'].includes(item.type)) : [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
       } catch (error) {
         console.warn('Could not read saved downloads.', error);
         return [];
       }
     }
 
-    function persistSavedDownloads(items) {
+    async function readStoredSavedDownloads() {
+      // A localStorage copy is left only when IndexedDB was unavailable, so it is the newest.
+      const legacy = readLegacySavedDownloads();
+      let stored = null;
       try {
-        paletteSet(STORAGE_KEY, JSON.stringify(items));
+        stored = await galleryDbRequest('readonly', (store) => store.get(GALLERY_RECORD));
       } catch (error) {
-        console.warn('Could not save downloads to browser storage.', error);
+        console.warn('Could not read saved downloads from IndexedDB.', error);
       }
-      paletteSync();
+      return { items: (legacy ?? (Array.isArray(stored) ? stored : [])).filter(isSavedDownload), migrate: legacy !== null };
     }
+
+    async function loadSavedDownloads() {
+      const { items, migrate } = await readStoredSavedDownloads();
+      if (galleryEditedBeforeLoad) {
+        const ids = new Set(savedDownloadsCache.map((item) => item.id));
+        savedDownloadsCache = [...savedDownloadsCache, ...items.filter((item) => !ids.has(item.id))];
+      } else {
+        savedDownloadsCache = items;
+      }
+      galleryLoaded = true;
+      if (migrate || galleryEditedBeforeLoad) await writeSavedDownloads(savedDownloadsCache);
+      renderGallery();
+      renderCollections();
+    }
+
+    galleryChannel?.addEventListener('message', async () => {
+      if (!galleryLoaded) return;
+      await galleryWriteChain;
+      const { items } = await readStoredSavedDownloads();
+      savedDownloadsCache = items;
+      renderGallery();
+      renderCollections();
+    });
 
     function safeParseFavouriteIds() {
       try {
@@ -2461,7 +2560,8 @@ Crystal Rose — #D94B87`;
     function syncFavouriteIds(savedItems = safeParseSavedDownloads()) {
       const validIds = new Set(savedItems.map((item) => item.id));
       const filtered = normalizeFavouriteIds(safeParseFavouriteIds()).filter((id) => validIds.has(id));
-      if (filtered.length !== safeParseFavouriteIds().length) {
+      // Until the gallery has loaded, every ID looks missing; prune nothing.
+      if (galleryLoaded && filtered.length !== safeParseFavouriteIds().length) {
         persistFavouriteIds(filtered);
       }
       return filtered;
@@ -4056,7 +4156,7 @@ Crystal Rose — #D94B87`;
         }
         // Sync: prune IDs that no longer exist in saved downloads
         const prunedIds = col.itemIds.filter((id) => itemsById.has(id));
-        if (prunedIds.length !== col.itemIds.length) {
+        if (galleryLoaded && prunedIds.length !== col.itemIds.length) {
           col.itemIds = prunedIds;
           persistCollections(collections);
         }
@@ -4521,13 +4621,25 @@ Crystal Rose — #D94B87`;
     renderCollections();
     input.value = sampleText;
     processInput(false);
+
+    // Cloud sync compares against the local gallery, so it starts once that has loaded.
+    const domReady = document.readyState === 'loading'
+      ? new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+      : Promise.resolve();
+    window.paletteGalleryReady = loadSavedDownloads()
+      .catch((error) => console.warn('Could not load saved downloads.', error))
+      .then(() => domReady)
+      .then(() => {
+        const script = document.createElement('script');
+        script.src = '../shared/cloud-sync.js';
+        document.body.appendChild(script);
+      });
   </script>
 
 <script>
 window._SB_TABLE = 'palette_gallery';
 
-// Read from localStorage (this app reads state fresh from storage each render,
-// so there's no persistent in-memory state object to read from directly).
+// The gallery comes from its in-memory copy; favourites and collections from localStorage.
 window._sbGetData = function() {
   return {gallery:safeParseSavedDownloads(),favourites:safeParseFavouriteIds(),collections:safeParseCollections()};
 };
@@ -4535,7 +4647,7 @@ window._sbOnLoad = function(data) {
   if(!data || !Array.isArray(data.gallery) || !Array.isArray(data.favourites) || !Array.isArray(data.collections) ||
      data.gallery.some(item=>!item||typeof item.id!=='string'||typeof item.filename!=='string'||!['svg','png'].includes(item.type)) ||
      data.collections.some(c=>!c||typeof c.id!=='string'||typeof c.name!=='string'||!Array.isArray(c.itemIds)))return false;
-  paletteSet(STORAGE_KEY,JSON.stringify(data.gallery));
+  persistSavedDownloads(data.gallery);
   paletteSet(FAVOURITES_KEY,JSON.stringify(data.favourites));
   paletteSet(COLLECTIONS_KEY,JSON.stringify(data.collections));
   exitSelectMode('gallery');exitSelectMode('collections');
