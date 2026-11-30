@@ -2058,6 +2058,12 @@ textarea {
   flex-shrink: 0;
 }
 
+/* ── Search: results appear at once, no staggered fade-in ── */
+body.is-searching #movieGrid .card,
+body.is-searching #movieGrid .list-row {
+  animation: none;
+}
+
 /* ── Compact card mode ── */
 body.compact-cards .card {
   width: 132px;

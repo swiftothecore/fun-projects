@@ -244,6 +244,8 @@ function render() {
 }
 
 function renderContent() {
+  // Search results should show the moment you type, so skip the card fade-in.
+  document.body.classList.toggle('is-searching', !!state.searchQuery);
   const cnt = state.movies.filter((m) => !m.graveyard && !isDetachedMovie(m)).length;
   document.getElementById('headerCount').textContent = state.christmasMode
     ? cnt === 1
@@ -996,13 +998,25 @@ function buildCard(m, i) {
 
 function trimCardMetas() {
   requestAnimationFrame(() => {
-    document.querySelectorAll('.card-meta[data-genre]').forEach((el) => {
-      const genre = el.dataset.genre;
-      if (!genre) return;
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || 16;
-      const maxH = lh * 2 + 4;
-      if (el.scrollHeight <= maxH) return;
-      const parts = genre
+    const els = document.querySelectorAll('.card-meta[data-genre]');
+    if (!els.length) return;
+    const lh = parseFloat(getComputedStyle(els[0]).lineHeight) || 16;
+    const maxH = lh * 2 + 4;
+    // Measure every card before changing any, so the page is laid out once
+    // rather than once per card. Cards kept from the last render were already
+    // checked at this width, so skip them.
+    const checked = [];
+    const overflowing = [];
+    els.forEach((el) => {
+      if (!el.dataset.genre) return;
+      const width = String(el.clientWidth);
+      if (el.dataset.trimWidth === width) return;
+      checked.push([el, width]);
+      if (el.scrollHeight > maxH) overflowing.push(el);
+    });
+    checked.forEach(([el, width]) => (el.dataset.trimWidth = width));
+    overflowing.forEach((el) => {
+      const parts = el.dataset.genre
         .split(',')
         .map((g) => g.trim())
         .filter(Boolean);
