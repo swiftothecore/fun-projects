@@ -953,12 +953,12 @@ function buildSoonCard(m, i) {
   const img = src
     ? `<img class="soon-card-poster" data-src="${esc(src)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="soon-card-placeholder" style="display:none"><span>${esc(m.title)}</span></div>`
     : `<div class="soon-card-placeholder"><span>${esc(m.title)}</span></div>`;
-  // Tonight's film gets its plate and a button to mark it watched; the rest are numbered
+  // Tonight's film gets its plate; the rest are numbered. Every card can be
+  // marked watched: tonight's button always shows, the others on hover or focus
+  // (and always on touch screens, which have no hover).
   const tonight = i === 0;
   const plate = `<span class="room-plate">${tonight ? 'Tonight' : `No. ${i + 1}`}</span>`;
-  const watchBtn = tonight
-    ? `<button class="tonight-watched-btn" onclick="event.stopPropagation();toggleWatched(${jsAttr(m.id)})">I watched it</button>`
-    : '';
+  const watchBtn = `<button class="tonight-watched-btn${tonight ? '' : ' soon-watched-quiet'}" onclick="event.stopPropagation();toggleWatched(${jsAttr(m.id)})" aria-label="I watched it: ${esc(m.title)}">I watched it</button>`;
   return `<div class="soon-card${tonight ? ' soon-card-tonight' : ''}" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.04}s">
     <div class="soon-pip"></div>
     <div class="soon-card-frame">${plate}${img}</div>

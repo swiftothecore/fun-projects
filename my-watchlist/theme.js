@@ -43,7 +43,23 @@
     } catch (e) {
       // Private windows can refuse storage; the switch still works until reload
     }
-    apply(next);
+    // Elements used to fade at their own speeds, so for a moment text could go
+    // light-on-light. Now transitions are paused for the swap and the whole
+    // page crossfades in one piece (or simply switches where that isn't
+    // available or motion is reduced).
+    const root = document.documentElement;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    root.classList.add('theme-switching');
+    const done = () =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => root.classList.remove('theme-switching'))
+      );
+    if (document.startViewTransition && !reduce) {
+      document.startViewTransition(() => apply(next)).finished.finally(done);
+    } else {
+      apply(next);
+      done();
+    }
   };
 
   apply(current());

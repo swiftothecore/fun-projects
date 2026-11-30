@@ -7829,3 +7829,227 @@ html.evening .shortcuts-overlay {
     flex-basis: 100%;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Toolbar, cards, theme switch, film modal, Up next and the sidebar hotel
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── Readable small print: muted text clears 4.5:1 on every afternoon surface ── */
+:root {
+  --text-muted: #7a5846;
+}
+.card-meta {
+  font-size: 0.78rem;
+}
+.soon-card-year,
+.rewatch-soon-card-year {
+  font-size: 0.76rem;
+}
+.sort-btn-label,
+.display-btn-label {
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}
+
+/* ── Toolbar: a labelled Display menu, and a layout switch with clear states ── */
+.display-btn {
+  position: relative;
+}
+.display-btn.has-changes::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.display-menu {
+  min-width: 250px;
+}
+.display-menu .sort-menu-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.display-menu .sort-menu-item:disabled:hover {
+  background: transparent;
+  color: var(--text-dim);
+}
+.sort-menu-item:focus-visible,
+.view-toggle-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ── Grid cards grow to fill wide screens: five across, 160–210px each ── */
+@media (min-width: 641px) {
+  .main .grid,
+  .main .service-grid {
+    container-type: inline-size;
+  }
+  .card {
+    width: clamp(160px, calc((100cqw - 5 * 24px) / 5), 210px);
+  }
+}
+
+/* ── Theme switch: one even crossfade instead of elements fading separately ── */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease;
+}
+
+/* ── Film modal: links in one row, every action together below ── */
+.detail-actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.detail-primary-actions {
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.detail-secondary-group,
+.detail-main-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.detail-main-group {
+  margin-left: auto;
+}
+.detail-toggle.is-on {
+  background: var(--hover);
+  border-color: var(--text-muted);
+  color: var(--text);
+}
+.detail-toggle.is-on::before {
+  content: '\2713';
+  margin-right: -2px;
+}
+.detail-toggle-graveyard.is-on {
+  border-color: #5d3a5a;
+  color: #5d3a5a;
+}
+html.evening .detail-toggle-graveyard.is-on {
+  border-color: #c9a3c4;
+  color: #c9a3c4;
+}
+@media (max-width: 640px) {
+  /* The phone sheet's older rules make every action a full-width row; here
+     each group is one row of equal buttons, the main actions on top */
+  #detailModal #detailContent .detail-secondary-group,
+  #detailModal #detailContent .detail-main-group {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: nowrap;
+  }
+  #detailModal #detailContent .detail-main-group {
+    order: -1;
+  }
+  #detailModal #detailContent .detail-primary-actions .btn {
+    width: auto !important;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* ── Up next: every card can be marked watched; only Tonight's is loud ── */
+.tonight-watched-btn.soon-watched-quiet {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--border-hi);
+  color: var(--text);
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+.soon-card:hover .soon-watched-quiet,
+.soon-card:focus-within .soon-watched-quiet {
+  opacity: 1;
+}
+.tonight-watched-btn.soon-watched-quiet:hover {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+@media (hover: none) {
+  .tonight-watched-btn.soon-watched-quiet {
+    opacity: 1;
+  }
+}
+
+/* ── Desktop sidebar: tighter rows, and the hotel always in view at the foot ── */
+@media (min-width: 861px) {
+  .sidebar {
+    gap: 16px;
+    padding-bottom: 12px;
+  }
+  .filter-btn,
+  .sidebar-link {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .sidebar-heading {
+    margin-bottom: 2px;
+  }
+  /* The three service logos share a row */
+  .filter-bar[aria-label='Where to watch'] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+  }
+  .filter-bar[aria-label='Where to watch'] > :not(.filter-btn-logo) {
+    flex-basis: 100%;
+  }
+  .filter-bar[aria-label='Where to watch'] .filter-btn-logo {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 36px;
+    justify-content: center;
+    padding: 4px 2px;
+  }
+  .filter-bar[aria-label='Where to watch'] .filter-btn-logo .svc-logo {
+    font-size: 0.95rem;
+  }
+  .sidebar-tools .sidebar-link {
+    min-height: 32px;
+    padding: 4px 6px;
+  }
+  /* Sticks to the foot of the sidebar; links scroll up beneath it on
+     shorter screens. The ring and fade in the sidebar colour hide what
+     passes underneath. */
+  .sidebar-hotel {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    overflow: visible;
+    box-shadow:
+      0 0 0 12px var(--side),
+      0 -30px 18px -8px var(--side);
+  }
+  .sidebar-hotel svg {
+    border-radius: 14px 14px 0 0;
+  }
+  .sidebar-hotel figcaption {
+    border-radius: 0 0 14px 14px;
+    padding: 6px 12px 8px;
+  }
+}
+
+/* ── Phones: the layout switch has no options here, so it hides entirely ── */
+@media (max-width: 640px) {
+  .view-toggle,
+  .display-btn-label {
+    display: none;
+  }
+}

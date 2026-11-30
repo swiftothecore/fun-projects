@@ -284,17 +284,18 @@ const RT_RECHECK_DAYS = 30;
 
 // ── Sort helpers ────────────────────────────────────────────────────────
 // Compact labels for the sort button (matches the menu options)
+// Short enough for the toolbar, but always says what is being sorted
 const SORT_LABELS = {
-  'dateAdded-desc': 'Newest',
-  'dateAdded-asc': 'Oldest',
-  'dateWatched-desc': 'Newest',
-  'dateWatched-asc': 'Oldest',
-  'year-desc': 'Year \u2193',
-  'year-asc': 'Year \u2191',
-  'title-asc': 'A\u2013Z',
-  'runtime-desc': 'Runtime \u2193',
-  'runtime-asc': 'Runtime \u2191',
-  'rating-desc': 'Rating',
+  'dateAdded-desc': 'Added: newest',
+  'dateAdded-asc': 'Added: oldest',
+  'dateWatched-desc': 'Watched: newest',
+  'dateWatched-asc': 'Watched: oldest',
+  'year-desc': 'Year: newest',
+  'year-asc': 'Year: oldest',
+  'title-asc': 'Title: A\u2013Z',
+  'runtime-desc': 'Runtime: longest',
+  'runtime-asc': 'Runtime: shortest',
+  'rating-desc': 'Rating: highest',
 };
 
 function esc(s) {

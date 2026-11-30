@@ -139,15 +139,8 @@ function openDetail(id) {
   const posterInner = m.poster
     ? `<img class="detail-poster" src="${esc(m.poster)}" alt="${esc(m.title)}" onerror="this.outerHTML='<div class=\\'detail-poster-placeholder\\'></div>'">`
     : `<div class="detail-poster-placeholder"><span>${esc(m.title)}</span></div>`;
-  const ph = m.graveyard
-    ? posterInner
-    : `<div class="detail-poster-wrap">${posterInner}${
-        m.watched && m.rewatch
-          ? `<button class="detail-soon-btn detail-rewatch-soon-btn${m.rewatchingSoon ? ' active' : ''}" onclick="toggleRewatchingSoon(${jsAttr(m.id)})">${m.rewatchingSoon ? 'Rewatching soon' : 'Rewatch soon'}</button>`
-          : m.watched
-            ? `<button class="detail-watched-btn" onclick="toggleWatched(${jsAttr(m.id)})">Watched</button>`
-            : `<button class="detail-soon-btn${m.watchingSoon ? ' active' : ''}" onclick="toggleWatchingSoon(${jsAttr(m.id)})">${m.watchingSoon ? 'In Up next' : 'Add to Up next'}</button>`
-      }</div>`;
+  // Status actions live with Edit and Mark watched below, not over the poster
+  const ph = `<div class="detail-poster-wrap">${posterInner}</div>`;
   const svc = buildDetailSvc(m);
   const jw = `https://www.justwatch.com/au/search?q=${encodeURIComponent(m.title)}`;
   const lb = m.tmdbId
@@ -187,12 +180,18 @@ function openDetail(id) {
         <a class="btn-letterboxd no-underline" href="${esc(lb)}" target="_blank" rel="noopener"><span class="lb-dot"></span>Letterboxd</a>
         ${tmdbUrl ? `<a class="btn-tmdb no-underline" href="${esc(tmdbUrl)}" target="_blank" rel="noopener"><span class="tmdb-dot"></span>TMDB</a>` : ''}
         <a class="btn-imdb no-underline" href="${esc(imdbUrl)}" target="_blank" rel="noopener"><span class="imdb-dot"></span>IMDb</a>
-        <button class="btn btn-ghost btn-sm" onclick="toggleGraveyard(${jsAttr(m.id)})" title="${m.graveyard ? 'Remove from graveyard' : 'Move to graveyard — never watching this'}" style="${m.graveyard ? 'color:#c084fc;border-color:rgba(124,58,237,0.4);' : 'color:var(--text-muted);'}">${m.graveyard ? 'Take out of graveyard' : 'Graveyard'}</button>
-        ${m.watched && !m.graveyard ? `<button class="btn btn-ghost btn-sm" onclick="toggleRewatch(${jsAttr(m.id)})" title="${m.rewatch ? 'Remove rewatch flag' : 'Flag for rewatch'}" style="${m.rewatch ? 'color:#2dd4bf;border-color:rgba(45,212,191,0.4);' : 'color:var(--text-muted);'}">Rewatch</button>` : ''}
       </div>
       <div class="detail-primary-actions">
-        <button class="btn btn-ghost" onclick="openEditFromDetail(${jsAttr(m.id)})">Edit</button>
-        ${m.graveyard ? '' : `<button class="btn btn-primary" onclick="toggleWatched(${jsAttr(m.id)})">${m.watched ? 'Mark unwatched' : 'Mark watched'}</button>`}
+        <div class="detail-secondary-group">
+          <button class="btn btn-ghost" onclick="openEditFromDetail(${jsAttr(m.id)})">Edit</button>
+          <button class="btn btn-ghost detail-toggle${m.graveyard ? ' is-on detail-toggle-graveyard' : ''}" aria-pressed="${!!m.graveyard}" onclick="toggleGraveyard(${jsAttr(m.id)})" title="${m.graveyard ? 'Take it out of the graveyard' : 'Move to the graveyard: never watching this'}">${m.graveyard ? 'In graveyard' : 'Graveyard'}</button>
+          ${m.watched && !m.graveyard ? `<button class="btn btn-ghost detail-toggle${m.rewatch ? ' is-on' : ''}" aria-pressed="${!!m.rewatch}" onclick="toggleRewatch(${jsAttr(m.id)})" title="${m.rewatch ? 'Remove the rewatch flag' : 'Flag for a rewatch'}">Rewatch</button>` : ''}
+        </div>
+        <div class="detail-main-group">
+          ${soonAllowed ? `<button class="btn btn-ghost detail-toggle${m.watchingSoon ? ' is-on' : ''}" aria-pressed="${!!m.watchingSoon}" onclick="toggleWatchingSoon(${jsAttr(m.id)})">${m.watchingSoon ? 'In Up next' : 'Add to Up next'}</button>` : ''}
+          ${m.watched && m.rewatch && !m.graveyard ? `<button class="btn btn-ghost detail-toggle${m.rewatchingSoon ? ' is-on' : ''}" aria-pressed="${!!m.rewatchingSoon}" onclick="toggleRewatchingSoon(${jsAttr(m.id)})">${m.rewatchingSoon ? 'Rewatching soon' : 'Rewatch soon'}</button>` : ''}
+          ${m.graveyard ? '' : `<button class="btn btn-primary" onclick="toggleWatched(${jsAttr(m.id)})">${m.watched ? 'Mark unwatched' : 'Mark watched'}</button>`}
+        </div>
       </div>
     </div>`;
   const _detailWasOpen = document.getElementById('detailModal').classList.contains('open');

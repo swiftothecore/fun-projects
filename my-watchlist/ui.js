@@ -19,30 +19,36 @@ function setView(v) {
 }
 
 function applyViewToggleUI() {
-  document.getElementById('viewGrid')?.classList.toggle('active', state.currentView === 'grid');
-  document
-    .getElementById('viewCompact')
-    ?.classList.toggle('active', state.currentView === 'compact');
-  document.getElementById('viewList')?.classList.toggle('active', state.currentView === 'list');
+  for (const [id, view] of [
+    ['viewGrid', 'grid'],
+    ['viewCompact', 'compact'],
+    ['viewList', 'list'],
+  ]) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.classList.toggle('active', state.currentView === view);
+    btn.setAttribute('aria-pressed', String(state.currentView === view));
+  }
   document.body.classList.toggle('compact-cards', state.currentView === 'compact');
-  // Group toggle
+  // Grouping only applies to Everything; elsewhere the item says so and is disabled
   const groupBtn = document.getElementById('groupToggleBtn');
   if (groupBtn) {
     const onAll = state.currentFilter === 'all';
-    groupBtn.classList.toggle('active', state.currentGrouping === 'grouped' && onAll);
-    groupBtn.style.opacity = onAll ? '' : '0.35';
-    groupBtn.style.pointerEvents = onAll ? '' : 'none';
-    groupBtn.title =
-      state.currentGrouping === 'grouped'
-        ? 'Switch to flat list (no service sections)'
-        : 'Group by streaming service';
+    const grouped = state.currentGrouping === 'grouped';
+    groupBtn.classList.toggle('active', grouped && onAll);
+    groupBtn.setAttribute('aria-checked', String(grouped && onAll));
+    groupBtn.disabled = !onAll;
+    document.getElementById('groupToggleDetail').textContent = onAll
+      ? 'sections for each service'
+      : 'on Everything only';
   }
-  // Hide-watched toggle
   const eyeBtn = document.getElementById('hideWatchedBtn');
   if (eyeBtn) {
     eyeBtn.classList.toggle('active', state.hideWatched);
-    eyeBtn.title = state.hideWatched ? 'Show watched films' : 'Hide watched films';
+    eyeBtn.setAttribute('aria-checked', String(state.hideWatched));
   }
+  // The Display button shows a dot while it is hiding anything
+  document.getElementById('displayBtn')?.classList.toggle('has-changes', state.hideWatched);
 }
 
 function toggleGrouping() {
@@ -116,6 +122,7 @@ function toggleSortMenu() {
     closeSortMenu();
     return;
   }
+  closeDisplayMenu();
   // Show the date-watched options only on the watched tab
   document.getElementById('watchedSortSection').style.display =
     state.currentFilter === 'watched' ? 'block' : 'none';
@@ -126,6 +133,7 @@ function toggleSortMenu() {
   menu.style.left = 'auto';
   menu.classList.add('open');
   btn.classList.add('active');
+  btn.setAttribute('aria-expanded', 'true');
   // Mark the currently-active option with a checkmark
   menu.querySelectorAll('.sort-menu-item').forEach((item) => {
     item.classList.toggle('active', item.dataset.sort === state.currentSort);
@@ -134,8 +142,42 @@ function toggleSortMenu() {
 
 function closeSortMenu() {
   document.getElementById('sortMenu')?.classList.remove('open');
-  document.getElementById('sortBtn')?.classList.remove('active');
+  const btn = document.getElementById('sortBtn');
+  btn?.classList.remove('active');
+  btn?.setAttribute('aria-expanded', 'false');
 }
+
+// ── Display menu: grouping and hiding watched films ──
+function toggleDisplayMenu() {
+  const menu = document.getElementById('displayMenu');
+  const btn = document.getElementById('displayBtn');
+  if (menu.classList.contains('open')) {
+    closeDisplayMenu();
+    return;
+  }
+  closeSortMenu();
+  applyViewToggleUI();
+  const rect = btn.getBoundingClientRect();
+  menu.style.top = rect.bottom + window.scrollY + 6 + 'px';
+  menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+  menu.style.left = 'auto';
+  menu.classList.add('open');
+  btn.classList.add('active');
+  btn.setAttribute('aria-expanded', 'true');
+}
+
+function closeDisplayMenu() {
+  document.getElementById('displayMenu')?.classList.remove('open');
+  const btn = document.getElementById('displayBtn');
+  btn?.classList.remove('active');
+  btn?.setAttribute('aria-expanded', 'false');
+}
+
+document.addEventListener('mousedown', (e) => {
+  const menu = document.getElementById('displayMenu');
+  if (!menu || !menu.classList.contains('open')) return;
+  if (!e.target.closest('#displayMenu') && !e.target.closest('#displayBtn')) closeDisplayMenu();
+});
 
 function setSort(value) {
   if (state.currentSort === value) {
@@ -152,7 +194,9 @@ function setSort(value) {
 
 function updateSortBtnLabel() {
   const el = document.getElementById('sortBtnLabel');
-  if (el) el.textContent = SORT_LABELS[state.currentSort] || 'Sort';
+  const label = SORT_LABELS[state.currentSort] || 'Sort';
+  if (el) el.textContent = label;
+  document.getElementById('sortBtn')?.setAttribute('aria-label', `Sort: ${label}`);
 }
 
 // Close the sort menu on any click outside of it
@@ -263,6 +307,7 @@ document.addEventListener('keydown', (e) => {
     }
     if (state.selectionMode) exitSelectMode();
     closeSortMenu();
+    closeDisplayMenu();
     closePillMenu();
     closeAddModal();
     closeDetail();
