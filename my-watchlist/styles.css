@@ -7500,3 +7500,332 @@ html.evening .shortcuts-overlay {
     font-size: 0.7rem;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Setup line, setup modal, phone header and More menu
+   ════════════════════════════════════════════════════════════════════════ */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── One quiet line saying what is left to set up ── */
+.setup-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 9px 10px 9px 16px;
+  border: 1.5px dashed var(--border-hi);
+  border-radius: 14px;
+  font-size: 0.86rem;
+  color: var(--text-dim);
+}
+.setup-notice[hidden] {
+  display: none;
+}
+.setup-notice-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+.setup-notice-btn {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: 1.5px solid var(--border-hi);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: 600 0.82rem var(--sans);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.setup-notice-btn:hover {
+  background: var(--hover);
+  border-color: var(--text-muted);
+}
+.setup-notice-dismiss {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.setup-notice-dismiss:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.setup-notice-dismiss[hidden] {
+  display: none;
+}
+
+/* ── Set up modal: keys and cloud save together ── */
+.setup-section + .setup-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--border);
+}
+.setup-section[hidden] {
+  display: none;
+}
+.setup-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: var(--text);
+}
+.setup-optional,
+.setup-state:not(:empty) {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.setup-optional {
+  border: 1px solid var(--border-hi);
+  color: var(--text-muted);
+}
+.setup-state:not(:empty) {
+  margin-left: auto;
+  background: color-mix(in srgb, var(--soon) 16%, transparent);
+  color: var(--soon);
+}
+.setup-section .banner-text {
+  margin: 0 0 12px;
+}
+.setup-section .banner-input-row .banner-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* The cloud save form used to be a banner pinned above everything at
+   z-index 9999, which floated it over open modals. It now lives inside the
+   setup modal, so it takes the modal's layer and the modal's look. */
+#_sb_wrap {
+  position: static;
+  z-index: auto;
+  display: block;
+  background: none;
+  border: 0;
+  font-family: var(--sans);
+}
+#_sb_wrap[hidden] {
+  display: none;
+}
+#_sb_wrap.setup-section {
+  border-top: 1.5px solid var(--border);
+}
+#_sb_main_row {
+  display: block;
+  padding: 0 0 12px;
+}
+#_sb_msg {
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+#_sb_form_row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border-top: 0;
+}
+#_sb_form_row input {
+  flex: 1 1 calc(50% - 4px);
+  width: auto;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+}
+#_sb_paste_row {
+  order: 0;
+}
+.setup-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+#_sb_status {
+  flex: 1;
+  min-width: 0;
+}
+#_sb_paste_toggle,
+#_sb_copy_cfg,
+#_sb_save_btn {
+  padding: 7px 14px;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+}
+#_sb_save_btn {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+/* ── Watched / rewatch / graveyard stamps on posterless cards ──
+   The placeholder prints the title in the poster's bottom-left corner, so a
+   stamp in the bottom-right covered it. On those cards it moves to the top. */
+.card:has(> .card-poster-placeholder:not([style*='none'])) :is(.card-watched-overlay, .card-rewatch-overlay, .card-graveyard-overlay) {
+  align-items: flex-start;
+  padding: 10px 6px 0 0;
+}
+
+/* ── More menu: a desktop sidebar shows everything; phones fold it away ── */
+.sidebar-more-btn {
+  display: none;
+}
+.sidebar-filters,
+.sidebar-more {
+  display: contents;
+}
+
+@media (max-width: 860px) {
+  .sidebar {
+    position: relative;
+    /* the desktop 256px width basis would become a fixed height here */
+    flex-basis: auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .sidebar > .sidebar-more-btn {
+    grid-column: auto;
+  }
+  .sidebar-more-btn {
+    display: grid;
+    place-items: center;
+    align-self: end;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 18px;
+    padding: 0;
+    border: 1.5px solid var(--border-hi);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .sidebar-more-btn[aria-expanded='true'] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
+  /* Show and Where share one sideways-scrolling row */
+  .sidebar-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .sidebar-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .sidebar-filters .sidebar-group {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  .sidebar-filters .sidebar-group + .sidebar-group {
+    padding-left: 10px;
+    border-left: 1.5px solid var(--border);
+  }
+
+  /* Lists and tools drop down from the More button */
+  .sidebar-more {
+    display: none;
+  }
+  .sidebar-more.open {
+    position: absolute;
+    top: calc(100% - 14px);
+    right: 16px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: min(260px, calc(100vw - 32px));
+    padding: 8px;
+    border: 1.5px solid var(--border-hi);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 6px 8px 0 var(--shade);
+  }
+  .sidebar-more.open .sidebar-group,
+  .sidebar-more.open .sidebar-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: visible;
+    padding: 0;
+  }
+  .sidebar-more.open .sidebar-tools {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1.5px solid var(--border);
+  }
+  .sidebar-more.open .sidebar-link,
+  .sidebar-more.open .sidebar-tools .sidebar-link {
+    width: 100%;
+    min-height: 0;
+    justify-content: flex-start;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    text-align: left;
+    color: var(--text);
+  }
+  .sidebar-more.open #christmasToggleBtn.active {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .setup-notice {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* A smaller sign leaves room for films on the first screen */
+  .sidebar-brand {
+    width: 148px;
+  }
+  .sidebar-add,
+  .sidebar-more-btn {
+    margin-bottom: 12px;
+  }
+  .sidebar-add {
+    padding: 8px 14px;
+    font-size: 0.9rem;
+  }
+  .sidebar-more-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .setup-notice {
+    padding: 8px 8px 8px 12px;
+    font-size: 0.8rem;
+  }
+  #_sb_form_row input {
+    flex-basis: 100%;
+  }
+}

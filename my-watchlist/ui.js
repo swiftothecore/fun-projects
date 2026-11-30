@@ -270,6 +270,8 @@ document.addEventListener('keydown', (e) => {
     if (typeof closeSurpriseModal === 'function') closeSurpriseModal();
     if (typeof closeExportModal === 'function') closeExportModal();
     if (typeof closeImportModal === 'function') closeImportModal();
+    closeSetupModal();
+    closeSidebarMore();
     return;
   }
   // Enter activates the focused control using the browser's normal click behavior.
@@ -1107,3 +1109,24 @@ function _msbClear() {
   }
   _msbInput('');
 }
+
+// ── Narrow screens: lists and tools fold into a "More" menu beside Add ──
+function toggleSidebarMore(force) {
+  const menu = document.getElementById('sidebarMore');
+  const open = force ?? !menu.classList.contains('open');
+  menu.classList.toggle('open', open);
+  document.getElementById('sidebarMoreBtn').setAttribute('aria-expanded', String(open));
+  if (open) menu.querySelector('button')?.focus({ preventScroll: true });
+}
+
+function closeSidebarMore() {
+  if (document.getElementById('sidebarMore').classList.contains('open')) toggleSidebarMore(false);
+}
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('sidebarMore');
+  if (!menu.classList.contains('open')) return;
+  // Any choice in the menu closes it, as does a tap anywhere outside it.
+  if (e.target.closest('#sidebarMoreBtn')) return;
+  if (!menu.contains(e.target) || e.target.closest('button')) closeSidebarMore();
+});

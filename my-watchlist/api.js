@@ -28,8 +28,32 @@ async function runPool(items, limit, worker) {
 // Recent search results by query, so backspacing/retyping is instant.
 const _searchCache = new Map();
 
+// One quiet line above the toolbar says what is left to set up; the keys and
+// cloud save themselves live together in the Set up modal.
+function updateSetupNotice() {
+  const notice = document.getElementById('setupNotice');
+  if (!notice) return;
+  const needsKey = !state.tmdbKey;
+  const needsSync = !!window._sbNeedsSetup;
+  notice.hidden = !needsKey && !needsSync;
+  document.getElementById('setupNoticeText').textContent =
+    needsKey && needsSync
+      ? 'Add a free TMDB key to search for films, and turn on cloud save to sync your devices.'
+      : needsKey
+        ? 'Add a free TMDB key to search for films and fetch their posters.'
+        : 'Turn on cloud save to keep your list in sync across devices.';
+  // Only the cloud save reminder can be dismissed; search needs its key.
+  document.getElementById('_sb_dismiss_btn').hidden = needsKey;
+}
+
+function updateSetupStates() {
+  document.getElementById('tmdbState').textContent = state.tmdbKey ? 'Saved' : '';
+  document.getElementById('omdbState').textContent = state.omdbKey ? 'Saved' : '';
+}
+
 function updateBanner() {
-  document.getElementById('apiBanner').classList.toggle('hidden', !!state.tmdbKey);
+  updateSetupNotice();
+  updateSetupStates();
 }
 
 function updateSearchSection() {
@@ -53,21 +77,49 @@ function saveOmdbKey() {
   if (!v) return;
   state.omdbKey = v;
   writeStorage('omdb_api_key', state.omdbKey);
-  document.getElementById('apiBanner').classList.toggle('hidden', !!state.tmdbKey);
+  updateBanner();
   scheduleBackfills(300, [backfillRtRatings]);
 }
 
-function showApiSettings() {
-  const banner = document.getElementById('apiBanner');
-  if (!banner.classList.contains('hidden')) {
-    banner.classList.add('hidden');
-    return;
-  }
-  banner.classList.remove('hidden');
+// focus: 'keys' puts the cursor in the TMDB field, 'cloud' in the first
+// empty cloud save field; anything else just opens the modal.
+function openSetupModal(focus) {
+  const modal = document.getElementById('setupModal');
   document.getElementById('apiKeyInput').value = state.tmdbKey;
   document.getElementById('omdbKeyInput').value = state.omdbKey;
-  document.getElementById('apiKeyInput').focus();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateSetupStates();
+  window._sbFillForm?.();
+  if (!modal.classList.contains('open')) {
+    modal.classList.add('open');
+    lockScroll();
+  }
+  modal.querySelector('.modal-body').scrollTop = 0;
+  let target = null;
+  if (focus === 'cloud') {
+    const cloud = document.getElementById('_sb_wrap');
+    target = [...cloud.querySelectorAll('#_sb_form_row input')].find(
+      (i) => !i.value && i.offsetParent
+    );
+    cloud.scrollIntoView({ block: 'nearest' });
+  } else if (focus === 'keys' || !state.tmdbKey) {
+    target = document.getElementById('apiKeyInput');
+  }
+  (target || modal.querySelector('.modal-title')).focus({ preventScroll: focus !== 'cloud' });
+}
+
+function closeSetupModal() {
+  const modal = document.getElementById('setupModal');
+  if (!modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  unlockScroll();
+}
+
+function handleSetupOverlay(e) {
+  if (e.target === document.getElementById('setupModal')) closeSetupModal();
+}
+
+function showApiSettings() {
+  openSetupModal('keys');
 }
 
 function onSearchKeyDown(e) {

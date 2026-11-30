@@ -109,11 +109,16 @@ async function _sbRun() {
   const formRow = document.getElementById('_sb_form_row');
   const status = document.getElementById('_sb_status');
 
+  // Cloud save lives in the Set up modal; "banner" now means the reminder
+  // in the one-line setup notice above the toolbar.
+  wrap.hidden = false;
   const showBanner = () => {
-    wrap.style.display = 'block';
+    window._sbNeedsSetup = true;
+    window.updateSetupNotice?.();
   };
   const hideBanner = () => {
-    wrap.style.display = 'none';
+    window._sbNeedsSetup = false;
+    window.updateSetupNotice?.();
   };
   const setStatus = (msg, cls) => {
     status.textContent = msg;
@@ -127,7 +132,7 @@ async function _sbRun() {
     hideBanner();
   };
 
-  document.getElementById('_sb_connect_btn').onclick = () => {
+  const fillForm = () => {
     formRow.style.display = 'flex';
     document.getElementById('_sb_url_in').value = _lsGet(K.url) || '';
     document.getElementById('_sb_key_in').value = _lsGet(K.key) || '';
@@ -136,6 +141,8 @@ async function _sbRun() {
     if (_lsGet(K.url) && _lsGet(K.key))
       document.getElementById('_sb_copy_cfg').style.display = 'inline-flex';
   };
+  window._sbFillForm = fillForm;
+  document.getElementById('_sb_connect_btn').onclick = fillForm;
 
   document.getElementById('_sb_save_btn').onclick = async () => {
     const url = document.getElementById('_sb_url_in').value.trim();
@@ -519,13 +526,8 @@ async function _sbRun() {
     try {
       removeStorage('_sb_dismissed');
     } catch (e) {}
-    wrap.style.display = 'block';
-    formRow.style.display = 'flex';
-    document.getElementById('_sb_url_in').value = _lsGet(K.url) || '';
-    document.getElementById('_sb_key_in').value = _lsGet(K.key) || '';
-    document.getElementById('_sb_email_in').value = _lsGet(K.email) || '';
-    _passwordField();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (window.openSetupModal) window.openSetupModal('cloud');
+    else fillForm();
   };
 
   window._sbPaused = false;

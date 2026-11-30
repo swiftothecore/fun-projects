@@ -30,70 +30,6 @@
       onload="window._sbLibReady&&window._sbLibReady()"
     ></script>
 
-    <div id="_sb_wrap">
-      <div id="_sb_main_row">
-        <span id="_sb_msg"
-          ><strong>Sync your data across devices</strong> &mdash; connect Supabase to save
-          externally and access anywhere</span
-        >
-        <button id="_sb_connect_btn">Set up sync &rarr;</button>
-        <button id="_sb_dismiss_btn" title="Dismiss">&times;</button>
-      </div>
-      <div id="_sb_form_row">
-        <div id="_sb_paste_row">
-          <textarea
-            id="_sb_paste_area"
-            placeholder="Paste anything here — .env snippet, JSON, or plain text containing your project URL, anon key, email. Fields fill automatically; type your password separately."
-          ></textarea>
-        </div>
-        <input id="_sb_url_in" placeholder="Project URL  (https://xxx.supabase.co)" />
-        <input id="_sb_key_in" placeholder="Anon public key" />
-        <input id="_sb_email_in" placeholder="Email" />
-        <input id="_sb_pass_in" type="password" placeholder="Password" />
-        <button id="_sb_paste_toggle" title="Paste a config snippet to fill all fields at once"
-          >Paste config</button
-        >
-        <button id="_sb_save_btn">Save &amp; Connect</button>
-        <button
-          id="_sb_copy_cfg"
-          title="Copy connection settings as a portable snippet to use on another device"
-          >Copy config</button
-        >
-        <span id="_sb_status"></span>
-      </div>
-    </div>
-
-    <div id="apiBanner">
-            <div class="banner-text"
-        ><strong>Set up TMDB movie search.</strong> Get a free API key at
-        <a href="https://www.themoviedb.org/settings/api" target="_blank">themoviedb.org</a> (sign
-        up, then copy your API Key).</div
-      >
-      <div class="banner-input-row">
-        <input
-          class="banner-input"
-          id="apiKeyInput"
-          type="text"
-          placeholder="Paste your TMDB API key..."
-        />
-        <button class="btn btn-primary btn-sm" onclick="saveApiKey()">Save</button>
-      </div>
-      <div class="banner-text"
-        ><strong>Rotten Tomatoes scores (optional).</strong> Get a free OMDb key at
-        <a href="https://www.omdbapi.com/apikey.aspx" target="_blank">omdbapi.com</a> (check your
-        email to activate it).</div
-      >
-      <div class="banner-input-row">
-        <input
-          class="banner-input"
-          id="omdbKeyInput"
-          type="text"
-          placeholder="Paste your OMDb API key..."
-        />
-        <button class="btn btn-primary btn-sm" onclick="saveOmdbKey()">Save</button>
-      </div>
-    </div>
-
     <div class="app-shell">
     <aside class="sidebar" aria-label="Overlook">
       <div class="sidebar-brand">
@@ -139,6 +75,19 @@
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
         Add a film
       </button>
+      <button
+        class="sidebar-more-btn"
+        id="sidebarMoreBtn"
+        onclick="toggleSidebarMore()"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="sidebarMore"
+        title="Lists and tools"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.6" /><circle cx="8" cy="8" r="1.6" /><circle cx="13" cy="8" r="1.6" /></svg>
+        <span class="visually-hidden">Lists and tools</span>
+      </button>
+      <div class="sidebar-filters">
       <nav class="sidebar-group filter-bar" aria-label="Show">
         <h2 class="sidebar-heading">Show</h2>
         <button class="filter-btn active" onclick="setFilter('all',this)">Everything</button>
@@ -176,6 +125,8 @@
           ><span class="dot background-vpn"></span>VPN only</button
         >
       </nav>
+      </div>
+      <div class="sidebar-more" id="sidebarMore">
       <div class="sidebar-group">
         <h2 class="sidebar-heading">Lists</h2>
         <button
@@ -206,6 +157,7 @@
         <button class="sidebar-link" onclick="showApiSettings()">API keys</button>
         <button class="sidebar-link" onclick="openShortcutsPanel()">Keyboard shortcuts</button>
       </div>
+      </div>
       <figure class="sidebar-hotel" aria-hidden="true">
         <svg viewBox="0 0 240 120">
           <rect class="h-sky" width="240" height="120" />
@@ -229,6 +181,12 @@
 
     <main class="main">
     <div id="christmasLights" style="display: none"></div>
+
+    <div class="setup-notice" id="setupNotice" hidden>
+      <span class="setup-notice-text" id="setupNoticeText"></span>
+      <button class="setup-notice-btn" onclick="openSetupModal()">Set up &rarr;</button>
+      <button id="_sb_dismiss_btn" class="setup-notice-dismiss" title="Hide this until next time" aria-label="Hide cloud save reminder">&times;</button>
+    </div>
 
     <div class="controls">
       <div class="search-bar-wrap" id="searchBarWrap">
@@ -1280,6 +1238,90 @@
           <button class="modal-close" onclick="closePasteImportModal()">&times;</button>
         </div>
         <div class="modal-body" id="pasteImportBody"></div>
+      </div>
+    </div>
+
+    <!-- ── SETUP MODAL: API keys and cloud save in one place ───────────────── -->
+    <div class="modal-overlay" id="setupModal" onmousedown="handleSetupOverlay(event)">
+      <div class="modal setup-modal">
+        <div class="modal-header">
+          <h2 class="modal-title" tabindex="-1">Set up Overlook</h2>
+          <button class="modal-close" onclick="closeSetupModal()" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <section class="setup-section" id="setupSearch">
+            <h3 class="setup-heading">Film search <span class="setup-state" id="tmdbState"></span></h3>
+            <p class="banner-text"
+              >Finds films as you type and fills in posters, genres and runtimes. Get a free API key at
+              <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a>
+              (sign up, then copy your API Key).</p
+            >
+            <div class="banner-input-row">
+              <input
+                class="banner-input"
+                id="apiKeyInput"
+                type="text"
+                placeholder="Paste your TMDB API key"
+                autocomplete="off"
+                onkeydown="if(event.key==='Enter')saveApiKey()"
+              />
+              <button class="btn btn-primary btn-sm" onclick="saveApiKey()">Save</button>
+            </div>
+          </section>
+          <section class="setup-section" id="setupScores">
+            <h3 class="setup-heading"
+              >Rotten Tomatoes scores <span class="setup-optional">Optional</span>
+              <span class="setup-state" id="omdbState"></span
+            ></h3>
+            <p class="banner-text"
+              >Get a free OMDb key at
+              <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a>
+              (check your email to activate it).</p
+            >
+            <div class="banner-input-row">
+              <input
+                class="banner-input"
+                id="omdbKeyInput"
+                type="text"
+                placeholder="Paste your OMDb API key"
+                autocomplete="off"
+                onkeydown="if(event.key==='Enter')saveOmdbKey()"
+              />
+              <button class="btn btn-primary btn-sm" onclick="saveOmdbKey()">Save</button>
+            </div>
+          </section>
+          <section class="setup-section" id="_sb_wrap" hidden>
+            <h3 class="setup-heading">Cloud save</h3>
+            <div id="_sb_main_row">
+              <span id="_sb_msg">Keep your lists in step across devices with your own Supabase project.</span>
+              <button id="_sb_connect_btn" hidden>Set up sync</button>
+            </div>
+            <div id="_sb_form_row">
+              <div id="_sb_paste_row">
+                <textarea
+                  id="_sb_paste_area"
+                  placeholder="Paste anything here — .env snippet, JSON, or plain text containing your project URL, anon key, email. Fields fill automatically; type your password separately."
+                ></textarea>
+              </div>
+              <input id="_sb_url_in" placeholder="Project URL  (https://xxx.supabase.co)" />
+              <input id="_sb_key_in" placeholder="Anon public key" />
+              <input id="_sb_email_in" placeholder="Email" />
+              <input id="_sb_pass_in" type="password" placeholder="Password" />
+              <div class="setup-sync-actions">
+                <button id="_sb_paste_toggle" title="Paste a config snippet to fill all fields at once"
+                  >Paste config</button
+                >
+                <button
+                  id="_sb_copy_cfg"
+                  title="Copy connection settings as a portable snippet to use on another device"
+                  >Copy config</button
+                >
+                <span id="_sb_status"></span>
+                <button id="_sb_save_btn">Save &amp; Connect</button>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
 
