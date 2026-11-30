@@ -697,9 +697,43 @@ function writeStorage(key, value) {
   // throws a SecurityError. We still want the Supabase sync to fire.
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch (e) {
     console.warn('[Storage] localStorage write failed:', e.message);
+    if (isQuotaError(e)) notifyStorageFull();
+    return false;
   }
+}
+
+function isQuotaError(e) {
+  return (
+    !!e &&
+    (e.name === 'QuotaExceededError' ||
+      e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      e.code === 22 ||
+      e.code === 1014)
+  );
+}
+
+// Every app on this site shares one storage allowance, so another app can fill
+// it. Say so once per visit: otherwise this device silently keeps an old copy
+// and shows it on the next open until the cloud copy arrives.
+let _storageFullShown = false;
+function notifyStorageFull() {
+  if (_storageFullShown || typeof document === 'undefined') return;
+  const box = document.getElementById('toastContainer');
+  if (!box) return;
+  _storageFullShown = true;
+  const t = document.createElement('div');
+  t.className = 'toast';
+  const msg = document.createElement('span');
+  msg.className = 'toast-msg';
+  msg.innerHTML =
+    '<strong>Browser storage is full.</strong> This device can’t keep an up-to-date copy of your list, so old films may show briefly when you open it. Cloud saves are unaffected.';
+  t.appendChild(msg);
+  t.onclick = () => (typeof dismissToast === 'function' ? dismissToast(t) : t.remove());
+  box.appendChild(t);
+  t._timer = setTimeout(() => t.onclick(), 12000);
 }
 
 function removeStorage(key) {

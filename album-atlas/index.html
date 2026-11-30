@@ -1303,6 +1303,9 @@ function getAllAlbums() { return Object.values(state).flat(); }
 
 /* ---------- Cover art cache ---------- */
 function loadCoverCache() {
+  // Album Tracker's old cover cache: nothing reads it since the rename, and it
+  // holds megabytes of the storage allowance every app on this site shares.
+  try { localStorage.removeItem('album_tracker_covers_v1'); } catch {}
   try { const r = localStorage.getItem(COVER_CACHE_KEY); if (r) { const next = JSON.parse(r); if (next && typeof next === 'object' && !Array.isArray(next)) coverCache = next; } } catch {}
 }
 

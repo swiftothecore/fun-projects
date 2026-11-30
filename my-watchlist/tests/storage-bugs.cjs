@@ -293,6 +293,25 @@ test('updated in-memory auth values take precedence when storage writes fail', a
   assert.equal(app.authStore().getItem('auth-fixture'), 'refreshed-token');
 });
 
+test('a full shared storage quota is reported once instead of silently keeping an old copy', async () => {
+  const app = makeApp();
+  await app.start();
+  const shown = [];
+  app.context.document.getElementById('toastContainer').appendChild = (t) => shown.push(t);
+  app.context.localStorage.setItem = () => {
+    const e = new Error('The quota has been exceeded.');
+    e.name = 'QuotaExceededError';
+    throw e;
+  };
+  app.run("save('normal'); save('normal');");
+  assert.equal(shown.length, 1, 'one notice per visit');
+  assert.equal(app.run("writeStorage('x', 'y')"), false);
+  app.context.localStorage.setItem = () => {
+    throw new Error('The operation is insecure.');
+  };
+  assert.equal(shown.length, 1, 'blocked storage is not reported as full');
+});
+
 test('removed auth values cannot reappear when storage removal fails', async () => {
   const app = makeApp();
   await app.start();
