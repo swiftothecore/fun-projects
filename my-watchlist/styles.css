@@ -6815,12 +6815,12 @@ html.evening .sidebar-brand::after {
   overflow: visible;
 }
 .marquee-name {
-  font-family: var(--serif);
+  font-family: 'Bebas Neue', var(--sans);
   font-style: normal;
-  font-weight: 500;
-  font-size: 34px;
-  letter-spacing: 0.5px;
-  font-variation-settings: 'opsz' 144, 'SOFT' 0, 'WONK' 0;
+  font-weight: 400;
+  font-size: 40px;
+  letter-spacing: 4px;
+  font-variation-settings: normal;
   fill: #3a2219;
 }
 .marquee-bulbs circle {
