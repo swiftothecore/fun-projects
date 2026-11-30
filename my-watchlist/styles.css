@@ -6,24 +6,80 @@
   padding: 0;
 }
 :root {
-  /* Overlook palette: warm near-black with one ember accent (never blue: that's TV Reverie's) */
-  --bg: #0e0c0b;
-  --surface: #171412;
-  --surface2: #1f1b19;
-  --border: #2a2422;
-  --border-hi: #3a3330;
-  --accent: #f0a070;
-  --tonight-panel: #15110f;
+  /* Overlook palette, afternoon light: warm paper, apricot and terracotta, with one
+     deep pine green for contrast (never blue: that's TV Reverie's).
+     html.evening below swaps in the same palette after dark (see theme.js). */
+  --bg: #f4e7d0;
+  --surface: #fbf3e4;
+  --surface2: #ecdcc0;
+  --side: #efdfc4;
+  --border: #e0cba9;
+  --border-hi: #cdb48d;
+  --hover: #e6d3b3;
+  --shade: #d9c3a0;
+  --accent: #d0623c;
+  --accent-deep: #a8462a;
+  --on-accent: #fff7ec;
+  --mustard: #e3a83d;
+  --mustard-deep: #b97f1e;
+  --plate-text: #4a2c0c;
+  --pine: #2f5446;
+  --on-pine: #f3e6cc;
   --gold: var(--accent);
   --gold-dim: color-mix(in srgb, var(--accent) 55%, var(--bg));
-  --text: #f5efea;
-  --text-dim: #b5aba5;
-  --text-muted: #8f857f;
-  --danger: #e2574c;
-  --soon: #7fd6a4;
-  --radius: 4px;
-  --serif: 'Newsreader', Georgia, serif;
-  --sans: 'Schibsted Grotesk', system-ui, sans-serif;
+  --text: #3a2219;
+  --text-dim: #6e4a3a;
+  --text-muted: #85634f;
+  --danger: #b8322a;
+  --soon: #2f5446;
+  --grain-blend: multiply;
+  --grain-opacity: 0.4;
+  /* the little hotel in the sidebar */
+  --h-sky: #f7d3a6;
+  --h-sun: #f4a259;
+  --h-m3: #eab384;
+  --h-m2: #d98a5c;
+  --h-m1: #b9603d;
+  --h-wall: #fbeed8;
+  --h-wall-shade: #ecd2ad;
+  --h-roof: #a8462a;
+  --h-win: #7d4a35;
+  --h-lit: #f9c45e;
+  --h-tree: #2f5446;
+  --radius: 10px;
+  --serif: 'Fraunces', Georgia, serif;
+  --sans: 'Figtree', system-ui, sans-serif;
+}
+html.evening {
+  --bg: #2a1a14;
+  --surface: #3a261d;
+  --surface2: #33211a;
+  --side: #22150f;
+  --border: #4d3326;
+  --border-hi: #6a4636;
+  --hover: #3a261d;
+  --shade: #160d09;
+  --accent: #ec7a4c;
+  --accent-deep: #c95d34;
+  --text: #f8e7cf;
+  --text-dim: #e0c3a3;
+  --text-muted: #b39276;
+  --danger: #f07a6a;
+  --soon: #8fc4a9;
+  --grain-blend: screen;
+  --grain-opacity: 0.2;
+  --h-sky: #5b2e33;
+  --h-sun: #f5d7a1;
+  --h-m3: #7a3b38;
+  --h-m2: #5d2c2c;
+  --h-m1: #422020;
+  --h-wall: #8f5c45;
+  --h-wall-shade: #744634;
+  --h-roof: #4f1f1a;
+  --h-win: #3a1f18;
+  --h-lit: #ffcc66;
+  --h-tree: #1e2f28;
+  color-scheme: dark;
 }
 html {
   scroll-behavior: smooth;
@@ -5587,10 +5643,8 @@ body.bulk-mode {
 
 /* ════════════════════════════════════════════════════════════════════════
    Overlook layout
-   A sidebar holds filters and tools; the main column holds search, tonight's
-   film and the posters. The Tonight panel sits over a blurred copy of that
-   film's poster (set in renderTonight() in render.js), so it changes colour
-   with the film.
+   A sidebar holds filters and tools; the main column holds search, Up next
+   (tonight's film first) and the posters.
    ════════════════════════════════════════════════════════════════════════ */
 
 .app-shell {
@@ -5787,108 +5841,6 @@ body.bulk-mode {
 .view-toggle-btn.active {
   background: var(--surface2);
   color: var(--accent);
-}
-
-/* ── Tonight ── */
-.tonight {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  gap: 40px;
-  margin-top: 28px;
-  padding: 34px;
-  border-radius: var(--radius);
-  background: var(--tonight-panel);
-  animation: fadeIn 0.3s ease both;
-}
-.tonight[hidden] {
-  display: none;
-}
-/* Tonight's poster, blurred to a colour field and darkened enough for text */
-.tonight-backdrop {
-  position: absolute;
-  inset: -60px;
-  z-index: -1;
-  background-size: cover;
-  background-position: center;
-  filter: blur(56px) saturate(1.5) brightness(0.42);
-  transform: scale(1.15);
-}
-.tonight-poster {
-  position: relative;
-  flex: 0 0 220px;
-  width: 220px;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  border-radius: 3px;
-  background: var(--surface2);
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
-}
-.tonight-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.tonight-kicker {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-  transition: color 0.6s;
-}
-.tonight-title {
-  margin-top: 12px;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(2.4rem, 4.6vw, 4.6rem);
-  line-height: 0.98;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.tonight-meta {
-  margin-top: 16px;
-  font-size: 1rem;
-  color: #e8dfd9;
-}
-.tonight-services {
-  margin-top: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tonight-note {
-  margin-top: 12px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.15rem;
-  color: #cfc4bd;
-}
-.tonight-actions {
-  margin-top: auto;
-  padding-top: 26px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-.tonight-link {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: 0.95rem;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: rgba(245, 239, 234, 0.3);
-  cursor: pointer;
-}
-.tonight-link:hover {
-  text-decoration-color: currentColor;
 }
 
 /* ── Sections inside the main column ── */
@@ -6095,31 +6047,6 @@ body.bulk-mode {
   }
   .main {
     padding: 0 20px 110px;
-  }
-  .tonight {
-    gap: 18px;
-    padding: 20px;
-    margin-top: 18px;
-  }
-  .tonight-poster {
-    flex-basis: 108px;
-    width: 108px;
-    align-self: flex-start;
-  }
-  .tonight-title {
-    margin-top: 8px;
-    font-size: 2rem;
-  }
-  .tonight-meta {
-    margin-top: 10px;
-    font-size: 0.9rem;
-  }
-  .tonight-note {
-    font-size: 1rem;
-  }
-  .tonight-actions {
-    padding-top: 16px;
-    gap: 14px;
   }
 }
 @media (max-width: 640px) {
@@ -6559,7 +6486,6 @@ label,
 .detail-service-pill .svc-logo {
   opacity: 0.85;
 }
-.tonight-services .svc-logo,
 .detail-service-pill .svc-logo {
   font-size: 1.15rem;
 }
@@ -6639,8 +6565,8 @@ label,
 .modal textarea,
 .modal select,
 .banner-input {
-  background: #100d0c;
-  border: 1px solid var(--border-hi);
+  background: var(--bg);
+  border: 1.5px solid var(--border-hi);
   border-radius: var(--radius);
   padding: 10px 12px;
   font-size: 0.95rem;
@@ -6815,4 +6741,774 @@ label,
 
 #addModal .form-footer-right {
   margin-left: auto;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Overlook storybook
+   Warm, flat colour with paper grain: a hanging marquee sign for the name,
+   posters in cream frames with brass room plates, round stamps for watched
+   films, and a little hotel in the sidebar with a lit window for each film
+   in Up next. Afternoon and evening light come from the tokens in :root and
+   html.evening at the top of this file.
+   ════════════════════════════════════════════════════════════════════════ */
+
+body {
+  font-variation-settings: 'SOFT' 100, 'WONK' 1;
+  transition:
+    background 0.5s,
+    color 0.5s;
+}
+/* Paper grain over everything; it lightens instead of darkening after dark */
+html::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.3  0 0 0 0 0.2  -1.1 0 0 0 0.78'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  flex-basis: 256px;
+  padding: 0 20px 20px;
+  gap: 22px;
+  background: var(--side);
+  border-right: 1.5px solid var(--border);
+  transition: background 0.5s;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+.sidebar-brand {
+  position: relative;
+  margin: 0 -6px;
+}
+/* warm light the sign throws onto the wall below it */
+.sidebar-brand::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 70%;
+  width: 120%;
+  height: 120px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 196, 110, 0.16), transparent 65%);
+  pointer-events: none;
+}
+html.evening .sidebar-brand::after {
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 196, 110, 0.28), transparent 65%);
+}
+.header-title {
+  font-size: 1rem;
+  line-height: 0;
+}
+.header-home.marquee {
+  display: block;
+}
+.marquee-sign {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.marquee-the,
+.marquee-now {
+  font-family: var(--sans);
+  font-weight: 700;
+  fill: #962f20;
+}
+.marquee-the {
+  font-size: 7.5px;
+  letter-spacing: 3px;
+}
+.marquee-now {
+  font-size: 5.8px;
+  letter-spacing: 2.4px;
+}
+.marquee-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 31px;
+  letter-spacing: -0.5px;
+  fill: #3a2219;
+}
+.marquee-bulbs circle {
+  fill: #ffd97a;
+  animation: marquee-twinkle 2.4s ease-in-out infinite;
+}
+.marquee-bulbs circle:nth-child(even) {
+  animation-delay: -1.2s;
+}
+html.evening .marquee-bulbs circle {
+  fill: #ffe08f;
+}
+@keyframes marquee-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-bulbs circle {
+    animation: none;
+  }
+}
+.header-count {
+  position: relative;
+  margin-top: -4px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.sidebar-heading {
+  margin: 0 0 4px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+}
+.filter-btn,
+.sidebar-link {
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 0.93rem;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.filter-btn:hover,
+.sidebar-link:hover {
+  background: var(--hover);
+}
+.filter-btn.active,
+#christmasToggleBtn.active {
+  padding-left: 10px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: none;
+}
+.filter-btn.active .svc-logo,
+.filter-btn-logo.active .svc-logo {
+  filter: brightness(0) invert(1);
+  opacity: 1;
+}
+html.evening .filter-btn.active .svc-logo,
+html.evening .filter-btn-logo.active .svc-logo {
+  filter: brightness(0);
+}
+.sidebar-tools {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.sidebar-tools .sidebar-link {
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--border);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-dim);
+}
+.sidebar-hotel {
+  margin: auto 0 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.sidebar-hotel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sidebar-hotel figcaption {
+  padding: 8px 12px 10px;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  background: var(--surface2);
+}
+.sidebar-hotel svg * {
+  transition: fill 0.5s;
+}
+.h-sky { fill: var(--h-sky); }
+.h-sun { fill: var(--h-sun); }
+.h-m3 { fill: var(--h-m3); }
+.h-m2 { fill: var(--h-m2); }
+.h-m1 { fill: var(--h-m1); }
+.h-wall { fill: var(--h-wall); }
+.h-wall-shade { fill: var(--h-wall-shade); }
+.h-roof { fill: var(--h-roof); }
+.h-win { fill: var(--h-win); }
+.h-lit { fill: var(--h-lit); }
+.h-tree { fill: var(--h-tree); }
+
+/* ── Buttons: rounded, with a flat shadow under the primary one ── */
+.btn {
+  border-radius: 999px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 3px 0 var(--accent-deep);
+}
+.btn-primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+.btn-primary:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 var(--accent-deep);
+}
+.btn-ghost {
+  border-width: 1.5px;
+  border-color: var(--border-hi);
+}
+.date-save-button,
+.selection-mode .card.card-selected::after,
+.selection-mode .list-row.card-selected::before {
+  color: var(--on-accent);
+}
+
+/* ── Top bar: stays in reach while you scroll ── */
+.controls {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin: 0 -44px;
+  padding: 14px 44px;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.5s;
+}
+.controls .search-bar-wrap,
+.controls .search-bar-wrap.expanded {
+  flex: 1 1 260px;
+  max-width: 480px;
+  height: 42px;
+  padding: 0 6px 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.controls .search-bar-input,
+.controls .search-bar-input:focus {
+  height: 100%;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.95rem;
+}
+.surprise-btn,
+.sort-btn,
+#selectModeBtn,
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1.5px solid var(--border);
+  color: var(--text-dim);
+}
+.surprise-btn:hover,
+.sort-btn:hover,
+#selectModeBtn:hover,
+.theme-btn:hover {
+  background: var(--hover);
+  border-color: var(--border-hi);
+  color: var(--text);
+}
+html:not(.evening) .theme-icon-sun,
+html.evening .theme-icon-moon {
+  display: none;
+}
+.view-toggle {
+  padding: 3px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+}
+.view-toggle-btn {
+  border-radius: 999px;
+}
+.view-toggle-btn.active {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+/* ── Section headings ── */
+.soon-heading-text,
+.rewatch-soon-heading-text,
+.service-section-label {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1.6rem;
+}
+
+/* ── Up next: framed posters with room plates; tonight's film comes first ── */
+.soon-strip,
+.rewatch-soon-strip {
+  gap: 18px;
+  padding: 14px 6px 12px;
+  margin: -14px -6px 0;
+}
+.soon-card {
+  width: 148px;
+}
+.soon-card-frame {
+  position: relative;
+  padding: 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
+    box-shadow 0.22s,
+    background 0.5s,
+    border-color 0.5s;
+}
+.soon-card:hover .soon-card-frame,
+.soon-card:focus-visible .soon-card-frame {
+  transform: translate(-2px, -3px) rotate(-0.8deg);
+  box-shadow: 5px 6px 0 var(--shade);
+}
+.soon-card .soon-card-poster,
+.soon-card .soon-card-placeholder {
+  outline: 0;
+  border-radius: 3px;
+}
+.room-plate {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 2px 10px 1px;
+  border-radius: 50%;
+  background: var(--mustard);
+  color: var(--plate-text);
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 2px 0 3px var(--mustard-deep);
+}
+.soon-card-tonight .soon-card-frame {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.soon-card-tonight .room-plate {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 2px 0 3px var(--accent-deep);
+}
+.tonight-watched-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tonight-watched-btn:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ── Poster cards: the poster sits in a cream frame ── */
+.main .grid {
+  gap: 26px 18px;
+}
+.card {
+  width: 160px;
+}
+.card-poster,
+.card-poster-placeholder,
+.rewatch-soon-card-poster,
+.rewatch-soon-card-placeholder {
+  padding: 6px;
+  background-color: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  outline: 0;
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
+    box-shadow 0.22s,
+    background-color 0.5s,
+    border-color 0.5s;
+}
+.card:hover,
+.card[class*='card-stale']:hover,
+.rewatch-soon-card:hover {
+  transform: none;
+  box-shadow: none !important;
+}
+.card:hover .card-poster,
+.card:hover .card-poster-placeholder,
+.card:focus-visible .card-poster,
+.card:focus-visible .card-poster-placeholder,
+.rewatch-soon-card:hover .rewatch-soon-card-poster,
+.rewatch-soon-card:hover .rewatch-soon-card-placeholder {
+  transform: translate(-2px, -3px) rotate(-0.8deg);
+  box-shadow: 5px 6px 0 var(--shade);
+}
+.card-title,
+.soon-card-title,
+.rewatch-soon-card-title {
+  font-weight: 500;
+  font-size: 1rem;
+}
+.card-body,
+.soon-card-body,
+.rewatch-soon-card-body {
+  padding-top: 9px;
+}
+
+/* Missing posters: flat terracotta with a halftone, the title set like a poster */
+.card-poster-placeholder,
+.soon-card-placeholder,
+.rewatch-soon-card-placeholder,
+.detail-poster-placeholder,
+.surprise-result-placeholder,
+.list-thumb-placeholder {
+  background-color: var(--h-m2);
+  background-image: radial-gradient(rgba(60, 20, 10, 0.18) 1px, transparent 1.4px);
+  background-size: 6px 6px;
+  background-clip: content-box;
+  box-shadow: none;
+}
+.soon-card-placeholder,
+.detail-poster-placeholder,
+.surprise-result-placeholder,
+.list-thumb-placeholder {
+  background-clip: border-box;
+}
+.card-poster-placeholder span,
+.soon-card-placeholder span,
+.rewatch-soon-card-placeholder span,
+.detail-poster-placeholder span,
+.surprise-result-placeholder span,
+.list-thumb-placeholder {
+  color: #fff4e4;
+}
+.card-poster-placeholder span {
+  padding: 0 8px 6px;
+}
+
+/* A few warm colours, so a row of missing posters isn't one flat block */
+.card:nth-child(5n + 2) .card-poster-placeholder,
+.soon-card:nth-child(5n + 2) .soon-card-placeholder {
+  background-color: var(--pine);
+}
+.card:nth-child(5n + 3) .card-poster-placeholder,
+.soon-card:nth-child(5n + 3) .soon-card-placeholder {
+  background-color: #c76a7a;
+}
+.card:nth-child(5n + 4) .card-poster-placeholder,
+.soon-card:nth-child(5n + 4) .soon-card-placeholder {
+  background-color: #3f7a86;
+}
+.card:nth-child(5n + 5) .card-poster-placeholder,
+.soon-card:nth-child(5n + 5) .soon-card-placeholder {
+  background-color: #b98a3e;
+}
+
+/* Time on the list, in the same warm range: amber, orange, red, crimson, plum */
+.card.card-stale-purple {
+  --stale: #7a3b6b;
+}
+.list-row.list-stale-purple {
+  --stale: #7a3b6b;
+}
+
+/* ── Watched, rewatch and graveyard: round hotel stamps ── */
+.card-watched-overlay,
+.card-rewatch-overlay,
+.card-graveyard-overlay {
+  /* cover the poster only, so the stamp never lands on the title */
+  inset: 0 0 auto 0;
+  aspect-ratio: 2 / 3;
+  background: transparent;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 4px 12px 0;
+}
+.card:has(.card-watched-overlay) .card-poster,
+.card:has(.card-rewatch-overlay) .card-poster {
+  filter: saturate(0.55);
+}
+.card:has(.card-graveyard-overlay) .card-poster {
+  filter: saturate(0.2) brightness(0.9);
+}
+.watched-stamp,
+.rewatch-stamp,
+.graveyard-stamp {
+  --stamp: #a8302f;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 2.5px solid var(--stamp);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--surface) 72%, transparent),
+    inset 0 0 0 4px var(--stamp);
+  color: var(--stamp);
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-transform: none;
+  transform: rotate(-14deg);
+}
+.rewatch-stamp {
+  --stamp: #2f5446;
+}
+.graveyard-stamp {
+  --stamp: #5d3a5a;
+  font-size: 0.7rem;
+}
+html.evening .watched-stamp {
+  --stamp: #f08a6a;
+}
+html.evening .rewatch-stamp {
+  --stamp: #8fc4a9;
+}
+html.evening .graveyard-stamp {
+  --stamp: #c9a3c4;
+}
+.detach-exempt-pip {
+  background: var(--surface);
+  color: var(--text-dim);
+}
+
+/* ── Service logos: dark ink by day, light after dark ── */
+.svc-logo {
+  filter: brightness(0);
+  opacity: 0.72;
+}
+html.evening .svc-logo {
+  filter: brightness(0) invert(1);
+  opacity: 0.8;
+}
+
+/* ── Dialogs, menus and popovers ── */
+.modal-overlay,
+.shortcuts-overlay {
+  background: rgba(42, 26, 20, 0.5);
+}
+html.evening .modal-overlay,
+html.evening .shortcuts-overlay {
+  background: rgba(10, 5, 3, 0.7);
+}
+.modal {
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  box-shadow: 10px 12px 0 var(--shade);
+}
+.sort-menu,
+#categoryPillPopover,
+#pasteCategoryDropdown,
+.suggestion-dropdown,
+.shortcuts-panel,
+#backfillProgress {
+  border-radius: 14px;
+  box-shadow: 6px 8px 0 var(--shade);
+}
+.toast {
+  border-radius: 999px;
+  box-shadow: 4px 5px 0 var(--shade);
+}
+#bulkBar {
+  box-shadow: 0 -4px 0 var(--shade);
+}
+.banner-input {
+  background: var(--surface);
+}
+.list-row:hover {
+  box-shadow: none;
+}
+.toggle-chip.on-direct.active,
+.paste-alt-item.pai-highlighted {
+  background: var(--hover);
+}
+.paste-alt-item:hover {
+  background: var(--hover);
+}
+
+/* ── Cloud save panel: its own greys predate the theme, so map them to it ── */
+#_sb_msg {
+  color: var(--text-muted);
+}
+#_sb_msg strong {
+  color: var(--text);
+}
+#_sb_connect_btn,
+#_sb_paste_toggle,
+#_sb_save_btn {
+  background: transparent;
+  border-color: var(--border-hi);
+  border-radius: 999px;
+  color: var(--text-dim);
+}
+#_sb_connect_btn:hover,
+#_sb_paste_toggle:hover,
+#_sb_save_btn:hover {
+  background: var(--hover);
+  border-color: var(--text-muted);
+  color: var(--text);
+}
+#_sb_save_btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+#_sb_save_btn:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: var(--on-accent);
+}
+#_sb_copy_cfg {
+  border-color: color-mix(in srgb, var(--pine) 50%, transparent);
+  border-radius: 999px;
+  color: var(--soon);
+}
+#_sb_copy_cfg:hover {
+  border-color: var(--soon);
+  color: var(--soon);
+}
+#_sb_dismiss_btn {
+  color: var(--text-muted);
+}
+#_sb_dismiss_btn:hover {
+  color: var(--text);
+}
+#_sb_form_row input,
+#_sb_paste_area {
+  background: var(--bg);
+  border: 1.5px solid var(--border-hi);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+#_sb_form_row input:focus,
+#_sb_paste_area:focus {
+  border-color: var(--accent);
+}
+#_sb_form_row input::placeholder,
+#_sb_paste_area::placeholder {
+  color: var(--text-muted);
+}
+#_sb_status {
+  color: var(--text-muted);
+}
+#_sb_status.ok {
+  color: var(--soon);
+}
+#_sb_status.err {
+  color: var(--danger);
+}
+.sort-menu {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+}
+
+/* ── Narrow screens: the sign heads the page, filters scroll as pills ── */
+@media (max-width: 860px) {
+  .sidebar {
+    padding: 0 16px 12px;
+    gap: 12px;
+    border-right: 0;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .sidebar-brand {
+    display: block;
+    width: 190px;
+    margin: 0;
+  }
+  .header-count,
+  .sidebar-hotel {
+    display: none;
+  }
+  .sidebar-add {
+    align-self: end;
+    margin-bottom: 18px;
+  }
+  .sidebar-group {
+    gap: 6px;
+  }
+  .filter-btn,
+  .sidebar-link,
+  .sidebar-tools .sidebar-link {
+    min-height: 0;
+    padding: 7px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.88rem;
+  }
+  .filter-btn.active,
+  #christmasToggleBtn.active {
+    padding-left: 13px;
+    box-shadow: none;
+    border-color: var(--text);
+  }
+  .sidebar-tools {
+    display: flex;
+    gap: 6px;
+  }
+  .controls {
+    margin: 0 -20px;
+    padding: 10px 20px;
+  }
+  .theme-btn-label {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .controls {
+    gap: 6px;
+  }
+  .surprise-btn,
+  .sort-btn,
+  #selectModeBtn,
+  .theme-btn {
+    padding: 6px 10px;
+  }
+  .soon-card {
+    width: 124px;
+  }
+  .card {
+    width: calc((100% - 24px) / 3);
+  }
+  .main .grid {
+    gap: 20px 12px;
+  }
+  .watched-stamp,
+  .rewatch-stamp,
+  .graveyard-stamp {
+    width: 52px;
+    height: 52px;
+    font-size: 0.7rem;
+  }
 }

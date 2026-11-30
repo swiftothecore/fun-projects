@@ -268,16 +268,15 @@ function renderContent() {
     sortWithCollections(state.movies.filter((m) => m.watchingSoon && !m.graveyard))
   );
   const onHome = state.currentFilter === 'all' && !state.searchQuery;
-  // The first "watching soon" film becomes tonight's pick; the rest queue up beside it
-  renderTonight(onHome ? soon : []);
-  const upNext = soon.slice(1);
+  renderHotelWindows(soon.length);
+  // The first "watching soon" film is tonight's; the rest carry room numbers in order
   const ss = document.getElementById('soonSection'),
     sd = document.getElementById('soonDivider'),
     sr = document.getElementById('soonStrip');
-  if (upNext.length && onHome) {
+  if (soon.length && onHome) {
     ss.classList.add('visible');
     sd.style.display = 'none';
-    sr.innerHTML = upNext.map((m, i) => buildSoonCard(m, i)).join('');
+    sr.innerHTML = soon.map((m, i) => buildSoonCard(m, i)).join('');
   } else {
     ss.classList.remove('visible');
     sd.style.display = 'none';
@@ -954,14 +953,21 @@ function buildSoonCard(m, i) {
   const img = src
     ? `<img class="soon-card-poster" data-src="${esc(src)}" alt="${esc(m.title)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="soon-card-placeholder" style="display:none"><span>${esc(m.title)}</span></div>`
     : `<div class="soon-card-placeholder"><span>${esc(m.title)}</span></div>`;
-  return `<div class="soon-card" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.04}s">
+  // Tonight's film gets its plate and a button to mark it watched; the rest are numbered
+  const tonight = i === 0;
+  const plate = `<span class="room-plate">${tonight ? 'Tonight' : `No. ${i + 1}`}</span>`;
+  const watchBtn = tonight
+    ? `<button class="tonight-watched-btn" onclick="event.stopPropagation();toggleWatched(${jsAttr(m.id)})">I watched it</button>`
+    : '';
+  return `<div class="soon-card${tonight ? ' soon-card-tonight' : ''}" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.04}s">
     <div class="soon-pip"></div>
-    ${img}
+    <div class="soon-card-frame">${plate}${img}</div>
     <div class="soon-card-body">
       <div class="soon-card-title">${esc(m.title)}</div>
       ${m.year ? `<div class="soon-card-year">${esc(m.year)}</div>` : ''}
     </div>
     <div class="soon-card-services">${buildBadges(m, true)}</div>
+    ${watchBtn}
   </div>`;
 }
 
@@ -1089,8 +1095,8 @@ function _checkSoonLayout() {
   }
   // scrollWidth is unreliable when content doesn't overflow its container —
   // it just returns the container width. Calculate directly from card count instead.
-  const CARD = 130,
-    GAP = 16;
+  const CARD = 148,
+    GAP = 18;
   const nSoon = document.getElementById('soonStrip').querySelectorAll('.soon-card').length;
   const nRewatch = document
     .getElementById('rewatchSoonStrip')
@@ -1102,61 +1108,30 @@ function _checkSoonLayout() {
   wrapper.classList.toggle('soon-combined', totalNeeded <= wrapper.clientWidth);
 }
 
-// ── Tonight ──────────────────────────────────────────────────────────────
-// The first "watching soon" film is shown large, over a blurred copy of its own
-// poster, so the panel takes on that film's colours and changes night to night.
-// (TMDB's image server sends no CORS header, so the pixels can't be read in JS;
-// the blur does the colour work in CSS instead.)
-function buildTonight(m) {
-  const src = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w342/') : '';
-  const poster = src
-    ? `<img class="tonight-poster" src="${esc(src)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'tonight-poster tonight-poster-empty'}))">`
-    : `<div class="tonight-poster tonight-poster-empty"></div>`;
-  const meta = [m.year, formatRuntime(m.runtime), m.director].filter(Boolean).map(esc);
-  const notes = [];
-  if (m.watchWith) notes.push(`With ${esc(m.watchWith)}.`);
-  if (m.runtime >= 150) notes.push('A long one, so start early.');
-  else if (m.runtime && m.runtime <= 105) notes.push('Short enough for a weeknight.');
-  const id = jsAttr(m.id);
-  return `<div class="tonight-backdrop" aria-hidden="true"></div>${poster}
-    <div class="tonight-body">
-      <p class="tonight-kicker">Tonight</p>
-      <h2 class="tonight-title">${esc(m.title)}</h2>
-      ${meta.length ? `<p class="tonight-meta">${meta.join(' · ')}</p>` : ''}
-      <div class="tonight-services">${buildBadges(m, true)}</div>
-      ${notes.length ? `<p class="tonight-note">${notes.join(' ')}</p>` : ''}
-      <div class="tonight-actions">
-        <button class="btn btn-primary" onclick="toggleWatched(${id})">I watched it</button>
-        <button class="tonight-link" onclick="openDetail(${id})">Details</button>
-      </div>
-    </div>`;
-}
-
-function renderTonight(queue) {
-  const el = document.getElementById('tonight');
-  if (!el) return;
-  const m = queue[0];
-  if (!m) {
-    el.hidden = true;
-    el.innerHTML = '';
-    el.dataset.id = '';
-    el.dataset.hash = '';
-    return;
+// ── The hotel in the sidebar ───────────────────────────────────────────────
+// One lit window for each film in Up next, up to the 16 windows the hotel has.
+// Lit windows are spread across both floors rather than filling one row first.
+const HOTEL_WINDOW_ORDER = [9, 2, 13, 5, 0, 11, 7, 14, 3, 8, 1, 12, 6, 15, 4, 10];
+function renderHotelWindows(count) {
+  const g = document.getElementById('hotelWindows');
+  const caption = document.getElementById('hotelCaption');
+  if (!g) return;
+  const lit = new Set(HOTEL_WINDOW_ORDER.slice(0, Math.min(count, 16)));
+  if (g.dataset.lit !== String(lit.size)) {
+    let html = '';
+    for (let n = 0; n < 16; n++) {
+      const x = 6 + (n % 8) * 11.5;
+      const y = n < 8 ? 25 : 39;
+      html += `<rect class="${lit.has(n) ? 'h-lit' : 'h-win'}" x="${x}" y="${y}" width="6" height="7" />`;
+    }
+    g.innerHTML = html;
+    g.dataset.lit = String(lit.size);
   }
-  const html = buildTonight(m);
-  const hash = String(_htmlHash(html));
-  if (el.dataset.hash !== hash) {
-    el.innerHTML = html;
-    el.dataset.hash = hash;
-    // Set through the style API (not the HTML string) so a hand-edited poster URL
-    // can't break out of the CSS url() value.
-    const src = m.poster ? m.poster.replace('/t/p/w500/', '/t/p/w185/') : '';
-    el.querySelector('.tonight-backdrop').style.backgroundImage = src
-      ? `url(${JSON.stringify(src)})`
-      : '';
+  if (caption) {
+    caption.textContent = count
+      ? `${count === 1 ? 'One window' : `${count} windows`} lit: one for each film in Up next.`
+      : 'No windows lit. Add a film to Up next to light one.';
   }
-  el.dataset.id = m.id;
-  el.hidden = false;
 }
 
 // ── DOM reconciliation ────────────────────────────────────────────────────
