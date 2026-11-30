@@ -6745,7 +6745,7 @@ label,
 
 /* ════════════════════════════════════════════════════════════════════════
    Overlook storybook
-   Warm, flat colour with paper grain: a hanging marquee sign for the name,
+   Warm, flat colour with paper grain: binoculars in the wordmark,
    posters in cream frames with brass room plates, round stamps for watched
    films, and a little hotel in the sidebar with a lit window for each film
    in Up next. Afternoon and evening light come from the tokens in :root and
@@ -6773,7 +6773,7 @@ html::after {
 /* ── Sidebar ── */
 .sidebar {
   flex-basis: 256px;
-  padding: 0 20px 20px;
+  padding: 30px 20px 20px;
   gap: 22px;
   background: var(--side);
   border-right: 1.5px solid var(--border);
@@ -6786,65 +6786,92 @@ html::after {
   position: relative;
   margin: 0 -6px;
 }
-/* warm light the sign throws onto the wall below it */
-.sidebar-brand::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 70%;
-  width: 120%;
-  height: 120px;
-  transform: translateX(-50%);
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 196, 110, 0.16), transparent 65%);
-  pointer-events: none;
-}
-html.evening .sidebar-brand::after {
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 196, 110, 0.28), transparent 65%);
-}
 .header-title {
   font-size: 1rem;
   line-height: 0;
 }
-.header-home.marquee {
+/* The wordmark: "over" sits over "LOOK", and the OO is a pair of binoculars
+   with the hotel in the hills in view. Hovering sweeps the binoculars a
+   little, so the near hills slide further than the far ones. */
+.header-home.lookout {
   display: block;
 }
-.marquee-sign {
+.lookout-logo {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
 }
-.marquee-name {
-  font-family: 'Bebas Neue', var(--sans);
+.lookout-logo text {
+  font-family: var(--serif);
+  font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
+}
+.lookout-word {
+  font-size: 60px;
   font-style: normal;
-  font-weight: 400;
-  font-size: 40px;
-  letter-spacing: 4px;
-  font-variation-settings: normal;
-  fill: #3a2219;
+  font-weight: 650;
+  fill: var(--text);
 }
-.marquee-bulbs circle {
-  fill: #ffd97a;
-  animation: marquee-twinkle 2.4s ease-in-out infinite;
+.lookout-over {
+  font-size: 30px;
+  font-style: italic;
+  font-weight: 500;
+  fill: var(--accent-deep);
 }
-.marquee-bulbs circle:nth-child(even) {
-  animation-delay: -1.2s;
+html.evening .lookout-over {
+  fill: var(--accent);
 }
-html.evening .marquee-bulbs circle {
-  fill: #ffe08f;
+.lookout-frame {
+  fill: var(--text);
 }
-@keyframes marquee-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
+.lookout-star {
+  fill: #fff3d6;
+  opacity: 0;
+}
+html.evening .lookout-star {
+  opacity: 1;
+}
+.lookout-win {
+  fill: var(--h-win);
+}
+html.evening .lookout-win.is-lit {
+  fill: var(--h-lit);
+}
+.lookout-glint {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.55;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.lookout-sky,
+.lookout-far,
+.lookout-mid,
+.lookout-near {
+  transition: transform 1.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.header-home.lookout:hover .lookout-sky,
+.header-home.lookout:focus-visible .lookout-sky {
+  transform: translateX(-2px);
+}
+.header-home.lookout:hover .lookout-far,
+.header-home.lookout:focus-visible .lookout-far {
+  transform: translateX(-4px);
+}
+.header-home.lookout:hover .lookout-mid,
+.header-home.lookout:focus-visible .lookout-mid {
+  transform: translateX(-7px);
+}
+.header-home.lookout:hover .lookout-near,
+.header-home.lookout:focus-visible .lookout-near {
+  transform: translateX(-11px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .marquee-bulbs circle {
-    animation: none;
+  .lookout-sky,
+  .lookout-far,
+  .lookout-mid,
+  .lookout-near {
+    transition: none;
   }
 }
 .header-count {
@@ -7422,10 +7449,10 @@ html.evening .shortcuts-overlay {
   border: 1.5px solid var(--border);
 }
 
-/* ── Narrow screens: the sign heads the page, filters scroll as pills ── */
+/* ── Narrow screens: the wordmark heads the page, filters scroll as pills ── */
 @media (max-width: 860px) {
   .sidebar {
-    padding: 0 16px 12px;
+    padding: 14px 16px 12px;
     gap: 12px;
     border-right: 0;
     border-bottom: 1.5px solid var(--border);
@@ -7441,7 +7468,7 @@ html.evening .shortcuts-overlay {
   }
   .sidebar-add {
     align-self: end;
-    margin-bottom: 18px;
+    margin-bottom: 8px;
   }
   .sidebar-group {
     gap: 6px;
@@ -7714,7 +7741,7 @@ html.evening .shortcuts-overlay {
     align-self: end;
     width: 42px;
     height: 42px;
-    margin-bottom: 18px;
+    margin-bottom: 8px;
     padding: 0;
     border: 1.5px solid var(--border-hi);
     border-radius: 50%;
@@ -7805,13 +7832,13 @@ html.evening .shortcuts-overlay {
 }
 
 @media (max-width: 640px) {
-  /* A smaller sign leaves room for films on the first screen */
+  /* A smaller wordmark leaves room for films on the first screen */
   .sidebar-brand {
     width: 148px;
   }
   .sidebar-add,
   .sidebar-more-btn {
-    margin-bottom: 12px;
+    margin-bottom: 4px;
   }
   .sidebar-add {
     padding: 8px 14px;
