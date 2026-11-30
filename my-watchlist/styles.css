@@ -6814,25 +6814,13 @@ html.evening .sidebar-brand::after {
   height: auto;
   overflow: visible;
 }
-.marquee-the,
-.marquee-now {
-  font-family: var(--sans);
-  font-weight: 700;
-  fill: #962f20;
-}
-.marquee-the {
-  font-size: 7.5px;
-  letter-spacing: 3px;
-}
-.marquee-now {
-  font-size: 5.8px;
-  letter-spacing: 2.4px;
-}
 .marquee-name {
   font-family: var(--serif);
-  font-weight: 600;
-  font-size: 31px;
-  letter-spacing: -0.5px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 34px;
+  letter-spacing: 0.5px;
+  font-variation-settings: 'opsz' 144, 'SOFT' 0, 'WONK' 0;
   fill: #3a2219;
 }
 .marquee-bulbs circle {
