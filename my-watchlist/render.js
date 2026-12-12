@@ -597,6 +597,9 @@ function _movieSortValue(m, field) {
       return m.runtime || 0;
     case 'rating':
       return parseFloat(String(m.rating || '').replace(/\/.*/, '')) || 0;
+    case 'rt':
+      // '92%' → 92; films with no RT score sort below a 0% film
+      return m.rtRating ? parseInt(m.rtRating, 10) : -1;
     default:
       return 0;
   }

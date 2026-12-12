@@ -296,6 +296,7 @@ const SORT_LABELS = {
   'runtime-desc': 'Runtime: longest',
   'runtime-asc': 'Runtime: shortest',
   'rating-desc': 'Rating: highest',
+  'rt-desc': 'RT: highest',
 };
 
 function esc(s) {
