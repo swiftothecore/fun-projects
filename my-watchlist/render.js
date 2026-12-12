@@ -15,6 +15,10 @@ function rtBadge(m) {
   return m.rtRating ? `RT ${esc(m.rtRating)}` : '';
 }
 
+function isRtSort() {
+  return (state.currentSort || '').startsWith('rt-');
+}
+
 function _formatCinemaDate(dateStr, short) {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T12:00:00');
@@ -1002,7 +1006,11 @@ function buildCard(m, i) {
     state.categorySettings[m.category]?.detached
       ? `<div class="detach-exempt-pip">Visible</div>`
       : '';
-  return `<div class="card${stale}${graveyardCls}" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" data-render-hash="${esc(_cardHash(m))}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.03}s">${ph}${ov}${exemptPip}<div class="card-body"><div class="card-title">${esc(m.title)}</div><div class="card-meta" data-year="${esc(m.year || '')}" data-genre="${esc(m.genre || '')}" data-runtime="${esc(formatRuntime(m.runtime) || '')}">${[m.year, m.genre, formatRuntime(m.runtime)].filter(Boolean).map(esc).join(' &middot; ')}</div><div class="card-services">${buildBadges(m)}</div></div></div>`;
+  // Sorting by Rotten Tomatoes puts each film's score on its poster
+  const rtPip = isRtSort()
+    ? `<div class="card-rt-score${m.rtRating ? '' : ' card-rt-score-none'}">${m.rtRating ? rtBadge(m) : 'No RT score'}</div>`
+    : '';
+  return `<div class="card${stale}${graveyardCls}" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();this.click()}" data-id="${esc(m.id)}" data-render-hash="${esc(_cardHash(m))}" onclick="openDetail(${jsAttr(m.id)})" style="animation-delay:${i * 0.03}s">${ph}${ov}${exemptPip}${rtPip}<div class="card-body"><div class="card-title">${esc(m.title)}</div><div class="card-meta" data-year="${esc(m.year || '')}" data-genre="${esc(m.genre || '')}" data-runtime="${esc(formatRuntime(m.runtime) || '')}">${[m.year, m.genre, formatRuntime(m.runtime)].filter(Boolean).map(esc).join(' &middot; ')}</div><div class="card-services">${buildBadges(m)}</div></div></div>`;
 }
 
 function trimCardMetas() {
@@ -1167,6 +1175,7 @@ function _cardHash(m) {
     state.currentFilter,
     m.releaseDate || '',
     m.rtRating || '',
+    isRtSort() ? 1 : 0,
   ].join('\0');
 }
 

@@ -913,6 +913,32 @@ body.modal-open {
   border-radius: 3px;
   background: rgba(14, 12, 11, 0.7);
 }
+.card-rt-score {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  background: rgba(14, 12, 11, 0.78);
+  border: 1px solid rgba(250, 50, 10, 0.5);
+  border-radius: 3px;
+  padding: 3px 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  pointer-events: none;
+}
+.card-rt-score-none {
+  border-color: var(--border);
+  font-weight: 400;
+  opacity: 0.75;
+}
+body.compact-cards .card-rt-score {
+  top: 6px;
+  right: 6px;
+  font-size: 0.62rem;
+  padding: 2px 5px;
+}
 .detach-exempt-pip {
   position: absolute;
   top: 8px;
@@ -7317,6 +7343,10 @@ html.evening .graveyard-stamp {
 .detach-exempt-pip {
   background: var(--surface);
   color: var(--text-dim);
+}
+.card-rt-score {
+  background: var(--surface);
+  color: var(--text);
 }
 
 /* ── Service logos: dark ink by day, light after dark ── */
