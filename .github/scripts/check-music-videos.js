@@ -152,6 +152,16 @@ ${items}
 </rss>`;
 }
 
+// Writes the feed only when something other than the build date has changed.
+// Otherwise the fresh timestamp alone would give the workflow a commit every day.
+function writeRss(xml) {
+  const undated = s => s.replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/, '');
+  const current = fs.existsSync(RSS_PATH) ? fs.readFileSync(RSS_PATH, 'utf8') : null;
+  if (current !== null && undated(current) === undated(xml)) return false;
+  fs.writeFileSync(RSS_PATH, xml, 'utf8');
+  return true;
+}
+
 // ── Main ───────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -194,9 +204,9 @@ async function main() {
   const rows = await readRes.json();
 
   if (!rows.length || !rows[0].data) {
-    console.log('No data in Supabase yet. Writing an empty RSS feed and exiting.');
+    console.log('No data in Supabase yet. Leaving the RSS feed empty and exiting.');
     console.log('Open the app and add some artists first, then re-run this workflow.');
-    fs.writeFileSync(RSS_PATH, buildRss({}), 'utf8');
+    writeRss(buildRss({}));
     return;
   }
 
@@ -263,8 +273,10 @@ async function main() {
 
   // ── 5. Generate and write RSS feed ─────────────────────────────────────
   const xml = buildRss(videos);
-  fs.writeFileSync(RSS_PATH, xml, 'utf8');
-  console.log(`RSS feed written to ${RSS_PATH} (${Object.keys(videos).length} total item(s)).`);
+  const count = `${Object.keys(videos).length} total item(s)`;
+  console.log(writeRss(xml)
+    ? `RSS feed written to ${RSS_PATH} (${count}).`
+    : `RSS feed unchanged, left as it was (${count}).`);
 }
 
 main().catch(err => {
